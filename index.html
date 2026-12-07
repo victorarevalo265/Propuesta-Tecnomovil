@@ -1,570 +1,978 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Protector de dígitos LED</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tecnomóvil | Plan de publicaciones y campaña · Nov–Dic 2026</title>
 <style>
-/* VOICE: herramienta de taller, precisa y tranquila.
-   IDEA: la hoja de ajuste de un torno junto al panel del marcador.
-   PICTURE: el propio dígito — placa negra, LEDs verdes y el esqueleto naranja impreso, grande.
-   COLOUR and TYPE: aluminio #e9eaec, negro de marcador, naranja filamento #ff4f00, verde LED; noche #141517. Geist.
-   LAYOUT: visor a la izquierda (fijo al hacer scroll), parámetros a la derecha; en teléfono se apila. */
-:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#f7f7f8,#1c1d21);--ink:light-dark(#121316,#ececee);--mute:light-dark(#585b63,#a2a5ad);--line:light-dark(#cdd0d5,#2d2f35);--acc:#ff4f00;--accInk:light-dark(#c33c00,#ff7a3d);--stage:#0b0c0e}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
-h1{font-size:clamp(28px,3.4vw,40px);line-height:1.05;font-weight:600;margin:0 0 8px;text-wrap:balance;letter-spacing:-.01em}
-.top{padding:28px max(4vw,16px) 18px;max-width:1400px;margin:0 auto}
-.top p{margin:0;color:var(--mute);max-width:70ch}
-.app{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:20px;padding:0 max(4vw,16px) 40px;max-width:1400px;margin:0 auto;align-items:start}
-.viewer{position:sticky;top:12px}
-.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
-.tabs button,.btn{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
-.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.stage{position:relative;height:min(72vh,720px);min-height:380px;background:radial-gradient(120% 90% at 50% 20%,#23252b,var(--stage));border-radius:14px;overflow:hidden}
-.stage canvas,.stage svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.stage svg{display:none}.stage[data-v=plan] svg{display:block}.stage[data-v=plan] canvas{display:none}
-.load{position:absolute;inset:auto 16px 16px 16px;color:#cfd2d8;font-size:14px}
-.busy{position:absolute;right:14px;top:12px;color:#ffb98f;font-size:13px}
-.hint{position:absolute;left:14px;top:12px;color:#9a9ea8;font-size:13px;pointer-events:none}
-.opts{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;margin:10px 0 0;font-size:14px;color:var(--mute)}
-.opts label{display:flex;gap:8px;align-items:center;min-height:44px}
-.opts input[type=range]{width:120px;accent-color:var(--acc)}
-.opts input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:12px}
-.stats div{background:var(--card);padding:10px 12px}
-.stats b{display:block;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.stats span{font-size:13px;color:var(--mute)}
-.warn{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
-.warn li{padding:8px 12px;border-radius:10px;background:light-dark(#fff1e8,#2b1a10);color:var(--accInk);font-size:14px}
-.actions{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:12px}
-.actions label{display:flex;gap:8px;align-items:center;min-height:44px;font-size:14px;color:var(--mute)}
-.actions input{width:20px;height:20px;accent-color:var(--acc)}
-.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
-.primary:disabled{opacity:.5;cursor:wait}
-#dlmsg{font-size:14px;color:var(--mute);flex-basis:100%}
-.panel{display:grid;gap:12px}
-.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
-.box h2{font-size:17px;margin:0 0 2px;font-weight:600}
-.box .sub{font-size:13px;color:var(--mute);margin:0 0 8px}
-.row{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:10px;align-items:center;padding:4px 0}
-.row.sel{grid-template-columns:minmax(0,1fr) 170px}
-.row.ta{grid-template-columns:minmax(0,1fr)}
-.row label{font-size:14px;line-height:1.3}
-.num{display:flex;align-items:center;border:1px solid var(--line);border-radius:9px;background:var(--bg);height:40px;padding-right:8px}
-.num input{width:100%;font:inherit;font-size:16px;border:0;background:none;color:var(--ink);padding:0 8px;text-align:right;font-variant-numeric:tabular-nums}
-.num i{font-style:normal;font-size:13px;color:var(--mute)}
-select,.txt,textarea{font:inherit;font-size:16px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px;width:100%}
-select,.txt{height:40px}
-textarea{height:110px;padding:8px;font-size:14px;font-variant-numeric:tabular-nums;resize:vertical}
-.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--mute)}
-.tools .btn{min-height:36px;font-size:14px;padding:0 12px}
-.chk{display:flex;justify-content:flex-end}.chk input{width:22px;height:22px;accent-color:var(--acc)}
-.presets{display:grid;gap:8px}.presets .line{display:flex;gap:8px}.presets .btn{flex:none}
-details.box summary{cursor:pointer;font-weight:600;min-height:28px}
-details.box ol,details.box ul{margin:8px 0 0;padding-left:20px;font-size:14px;color:var(--mute)}
-details.box li{margin:4px 0}
-.note{font-size:13px;color:var(--mute);margin:0}
-@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.viewer{position:static}.stage{height:62vh;min-height:340px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
-</style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}</script>
-</head>
-<body>
-<header class="top">
-  <h1>Protector antipelotazos para dígitos LED</h1>
-  <p>Solo una orilla delgada que abraza la placa por fuera y dos anillos en los centros del 8, lejos de los LED. La orilla depende únicamente del borde de la placa, la medida segura; los centros llevan más de un centímetro de holgura. Descarga los STL listos para la Bambu A1.</p>
-</header>
-<main class="app">
-  <section class="viewer">
-    <div class="tabs" role="tablist">
-      <button role="tab" id="t-3d" aria-selected="true" data-v="3d">3D</button>
-      <button role="tab" id="t-plan" aria-selected="false" data-v="plan">Plano con medidas</button>
-      <button role="tab" id="t-bed" aria-selected="false" data-v="bed">En la cama</button>
-    </div>
-    <div class="stage" id="stage" data-v="3d">
-      <canvas id="c3"></canvas>
-      <svg id="plan" xmlns="http://www.w3.org/2000/svg"></svg>
-      <div class="hint" id="hint">Arrastra para girar · rueda o pellizco para acercar</div>
-      <div class="busy" id="busy" hidden>Calculando…</div>
-      <div class="load" id="load">Cargando el motor 3D…</div>
-    </div>
-    <div class="opts">
-      <label id="o-exp"><input type="checkbox" id="explode"> Separar las piezas</label>
-      <label id="o-leds"><input type="checkbox" id="showLeds" checked> Ver LEDs</label>
-      <label id="o-col">Color <select id="col"><option value="k">Negro, como quedaría</option><option value="o">Naranja, para revisar</option></select></label>
-      <label id="o-photo" hidden>Foto de la placa <input type="file" id="photo" accept="image/*"></label>
-      <label id="o-op" hidden>Transparencia <input type="range" id="photoOp" min="0" max="1" step="0.05" value="0.6"></label>
-    </div>
-    <div class="stats" id="stats"></div>
-    <ul class="warn" id="warn"></ul>
-    <div class="actions">
-      <button class="btn primary" id="dl" disabled>Descargar STL para imprimir (.zip)</button>
-      <span id="dlmsg"></span>
-    </div>
-  </section>
-  <aside class="panel">
-    <div class="box presets">
-      <h2>Medidas guardadas</h2>
-      <div class="line"><select id="preset" aria-label="Medidas guardadas"></select><button class="btn" id="reset" type="button">Restablecer</button></div>
-      <div class="line"><input class="txt" id="pname" placeholder="Nombre, p. ej. Dígito 45 cm"><button class="btn" id="psave" type="button">Guardar</button></div>
-      <p class="note">Los LED y agujeros vienen de tu plano v2 (±2–3 mm) y solo sirven para la vista y para revisar holguras. Lo guardado queda solo en este navegador.</p>
-    </div>
-    <form id="form" class="panel" onsubmit="return false"></form>
-    <details class="box">
-      <summary>Cómo se arma</summary>
-      <ol>
-        <li>Pega las dos mitades de la orilla por el corte a 45° (pegamento instantáneo o epoxi) y métela alrededor de la placa.</li>
-        <li>Atornilla las escuadras a la lámina del rótulo (taladra ahí mismo) o, si elegiste esquinas, usa los agujeros de la placa con arandela.</li>
-        <li>Pon los centros y atorníllalos en los agujeros T3 y T4 con arandela: el agujero va holgado para absorber el error de medida.</li>
-        <li>Si prefieres no atornillar los centros, quita esa opción y pégalos con cinta doble cara VHB.</li>
-      </ol>
-    </details>
-    <details class="box">
-      <summary>Cómo imprimirlo</summary>
-      <ul>
-        <li>PETG o ASA negro: aguanta sol y calor y se pierde con el fondo del rótulo.</li>
-        <li>Los STL vienen boca abajo (el frente sobre la cama): sin soportes.</li>
-        <li>4 paredes y 15 % de relleno; con paredes de 4 mm casi todo queda sólido.</li>
-        <li>Tornillos M4 con arandela; agujeros de 4.5 mm en la placa.</li>
-      </ul>
-    </details>
-  </aside>
-</main>
-<script type="module">
-{
-// ===== Protector minimalista: orilla por fuera de la placa + anillos en los centros del 8 (mm, y↓ desde arriba) =====
-const LEDS_V2 = "60.0, 4.4\n83.9, 4.3\n96.4, 4.2\n108.9, 4.3\n120.6, 4.2\n132.8, 4.3\n72.4, 4.5\n47.7, 9.3\n144.8, 9.2\n36.4, 14.0\n59.6, 13.8\n71.9, 13.7\n84.3, 13.8\n96.3, 13.9\n108.6, 13.6\n120.8, 13.7\n133.0, 13.5\n155.8, 13.6\n47.2, 19.2\n144.8, 18.8\n59.7, 23.4\n71.9, 23.3\n84.0, 23.2\n96.2, 23.2\n108.6, 23.5\n120.6, 23.0\n133.0, 23.3\n26.1, 24.3\n166.0, 23.9\n161.4, 34.1\n171.6, 34.3\n20.9, 35.4\n30.8, 35.4\n156.5, 46.1\n166.3, 46.2\n15.8, 47.5\n25.9, 47.3\n36.0, 47.3\n176.4, 46.5\n156.6, 58.1\n166.9, 58.1\n176.7, 58.5\n15.4, 59.4\n25.4, 59.3\n35.6, 59.6\n156.6, 69.7\n166.6, 69.7\n176.8, 70.5\n15.0, 71.3\n25.6, 71.5\n35.6, 71.2\n167.1, 82.3\n15.0, 83.4\n25.0, 83.4\n157.0, 82.6\n176.9, 82.7\n35.5, 83.8\n156.6, 94.7\n166.7, 94.7\n177.0, 94.9\n15.0, 95.6\n35.7, 96.1\n25.5, 96.7\n15.0, 106.6\n156.9, 107.1\n167.2, 106.8\n177.3, 107.2\n25.1, 108.1\n35.3, 108.3\n156.8, 119.3\n166.9, 119.1\n177.0, 119.3\n14.9, 119.6\n25.5, 120.4\n35.9, 120.3\n161.9, 131.7\n172.0, 131.7\n30.6, 133.3\n20.5, 135.0\n59.8, 143.5\n97.6, 143.4\n121.1, 143.2\n133.3, 143.4\n166.9, 142.8\n25.7, 144.4\n72.2, 144.0\n84.5, 143.7\n109.5, 143.5\n145.6, 148.4\n47.5, 149.3\n121.2, 153.4\n133.3, 153.2\n156.6, 153.4\n36.5, 154.0\n59.7, 153.9\n72.0, 153.8\n84.6, 153.6\n97.0, 153.6\n108.9, 153.6\n145.4, 158.5\n46.8, 159.7\n166.9, 163.1\n59.1, 164.1\n71.8, 164.1\n84.6, 164.0\n96.7, 163.8\n108.8, 163.5\n120.9, 163.7\n133.1, 163.6\n25.8, 164.8\n161.9, 173.4\n20.7, 175.3\n171.8, 174.7\n31.1, 176.0\n156.6, 186.8\n167.2, 187.0\n177.2, 186.9\n15.8, 188.0\n25.9, 188.2\n36.2, 187.7\n157.1, 199.0\n166.9, 199.3\n177.2, 199.1\n15.9, 200.2\n26.0, 200.4\n36.3, 200.4\n156.5, 211.4\n166.7, 211.3\n176.7, 211.4\n15.7, 212.6\n25.7, 212.9\n35.9, 213.1\n166.9, 222.8\n176.8, 223.4\n156.8, 223.5\n15.7, 224.8\n25.7, 224.9\n35.9, 225.1\n156.6, 235.6\n166.6, 235.5\n176.7, 235.7\n15.9, 237.1\n25.9, 237.4\n36.2, 237.3\n156.6, 247.7\n166.7, 247.6\n176.4, 247.6\n16.0, 249.3\n26.1, 249.5\n36.2, 249.5\n166.6, 259.4\n156.5, 259.6\n176.2, 259.8\n16.0, 261.2\n36.1, 261.4\n25.8, 261.6\n161.5, 271.5\n171.2, 271.8\n21.5, 273.6\n31.2, 273.7\n85.3, 283.4\n97.5, 283.2\n109.8, 283.0\n122.0, 282.9\n134.1, 282.5\n166.3, 282.6\n26.5, 283.9\n60.8, 283.6\n72.9, 283.5\n146.2, 288.2\n48.7, 288.7\n134.1, 292.4\n60.8, 293.2\n85.4, 293.3\n97.2, 293.2\n109.6, 292.9\n121.7, 292.7\n156.0, 292.6\n36.9, 293.9\n73.0, 293.5\n145.7, 297.5\n48.6, 298.8\n121.3, 302.5\n133.2, 302.3\n60.8, 302.9\n72.7, 302.9\n85.0, 302.9\n97.0, 302.8\n109.2, 302.5";
-const HOLES_V2 = "15, 9\n176, 10\n100, 123\n101, 195\n176, 154\n15, 281\n177, 296";
-const DEF = {
-  W:190, H:320, ledD:5, ledH:12,
-  h:20, t:4, gap:1, drop:2, cc:10, rr:3,
-  cen:true, cx:96.3, cyU:83.3, cyL:223.5, cw:91, chh:90, wr:4, cr:10, tolC:12, spine:true, hc:2,
-  mount:'L', cScrew:true, hd:4.5, tolH:1.5, hbd:13, hfl:4,
-  nT:2, nB:2, nL:0, nR:0, Lf:14, Lw:16, ft:3,
-  bed:256, split:'auto', mat:'petg', leds:LEDS_V2, holes:HOLES_V2
+:root{--navy:#0b2a5c;--navy2:#143a7a;--red:#e4482b;--gold:#f5b400;--bg:#f3f5fa;--card:#fff;--ink:#14203a;--mut:#5b6882;--line:#dde3ef;--soft:#eaf0fb;--ok:#1f9d6b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a1426;--card:#111f3a;--ink:#eef2fb;--mut:#9fb0cc;--line:#25365a;--soft:#162a4d}}
+:root[data-theme="dark"]{--bg:#0a1426;--card:#111f3a;--ink:#eef2fb;--mut:#9fb0cc;--line:#25365a;--soft:#162a4d}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button,input{font:inherit}button{cursor:pointer}
+.shell{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+.side{background:var(--navy);color:#fff;padding:24px 16px;position:sticky;top:0;height:100vh}
+.brand{font-weight:800;font-size:22px;letter-spacing:.02em}.brand span{color:var(--red)}.side small{display:block;color:#b8c8e8;margin:4px 0 24px;font-size:12px}
+.nav{display:grid;gap:6px}.nav button{background:transparent;border:0;color:#cfdbf3;text-align:left;padding:11px 12px;border-radius:10px}.nav button.on,.nav button:hover{background:var(--navy2);color:#fff;box-shadow:inset 3px 0 var(--red)}
+.main{padding:28px clamp(16px,3.5vw,48px) 60px;max-width:1400px;min-width:0}
+h1,h2,h3,h4{margin:0}.eyebrow{color:var(--red);font-weight:800;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.view{display:none}.view.on{display:block}
+.hero{background:linear-gradient(120deg,var(--navy),var(--navy2));color:#fff;border-radius:20px;padding:clamp(22px,4vw,44px);position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;right:-60px;top:-60px;width:260px;height:260px;border-radius:50%;background:var(--red);opacity:.9}
+.hero h1{font-size:clamp(26px,4vw,42px);line-height:1.1;max-width:680px;position:relative;z-index:1;margin-top:6px}.hero p{max-width:600px;color:#d6e2f8;position:relative;z-index:1}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0}
+.kpi b{display:block;font-size:28px;color:var(--navy);line-height:1.1}.kpi small{color:var(--mut)}
+:root[data-theme="dark"] .kpi b{color:#fff}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .kpi b{color:#fff}}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+h2.sec{font-size:22px;margin:28px 0 4px}.sub{color:var(--mut);font-size:13px;margin:0 0 12px}
+.pill{display:inline-block;background:var(--soft);color:var(--navy);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .pill{color:#cfe0ff}}
+.step{border-top:4px solid var(--red)}.step b{font-size:13px;color:var(--red)}.step h4{margin:4px 0 6px}.step p{margin:0;color:var(--mut);font-size:13px}
+.tl{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:8px}.tl div{padding:12px;border-top:4px solid var(--navy);position:relative}.tl div:nth-child(even){border-color:var(--red)}.tl b{display:block}.tl small{color:var(--mut)}
+.note{background:#fff4ec;border-left:4px solid var(--red);color:#5a2b1d;padding:11px 14px;border-radius:0 10px 10px 0;font-size:13px;margin-top:14px}
+.note.gold{background:#fff8e1;border-color:var(--gold);color:#4a3a00}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .note{background:#3a1f1a;color:#ffd9cc}:root:not([data-theme="light"]) .note.gold{background:#3a3110;color:#ffeaa8}}
+.path{font-family:ui-monospace,Consolas,monospace;background:var(--soft);border-radius:8px;padding:8px 10px;font-size:12.5px;word-break:break-word;margin-top:4px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin:14px 0}.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.f{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:7px 13px}.f.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.search{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:9px 12px;min-width:210px}
+.prog{height:8px;background:var(--line);border-radius:8px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--ok)}
+.month{font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:.1em;font-size:13px;margin:22px 0 8px}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .month{color:#9ec0ff}}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.day{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;text-align:left;background:var(--card);border:1px solid var(--line);border-top:5px solid var(--c);border-radius:12px;padding:9px;min-height:150px;color:var(--ink);position:relative;transition:.15s}.day:hover{transform:translateY(-2px);box-shadow:0 8px 22px #0b2a5c26}
+.day .d{font-size:11px;color:var(--mut);text-transform:capitalize}.day .n{font-size:20px;font-weight:800;line-height:1.1}.day .k{font-size:10px;font-weight:800;color:var(--c);letter-spacing:.04em;margin-top:3px}.day .t{font-size:12.5px;line-height:1.3;font-weight:600;margin-top:2px}.day .s{font-size:11px;color:var(--mut);margin-top:5px;line-height:1.25}
+.day.rest{background:transparent;border-style:dashed;min-height:90px}.day.rest .t{font-weight:400;color:var(--mut)}
+.day.blank{visibility:hidden;pointer-events:none}.day.dim{opacity:.25}
+.day.today{box-shadow:0 0 0 3px var(--red)}
+.day.done:after{content:"✓";position:absolute;right:8px;top:6px;color:var(--ok);font-weight:900;font-size:16px}
+.bdg{margin-top:auto;padding-top:7px;display:flex;gap:4px;flex-wrap:wrap}.bdg span{font-size:9.5px;font-weight:800;border-radius:6px;padding:2px 6px}
+.b-star{background:var(--gold);color:#2b2000}.b-act{background:var(--red);color:#fff}.b-end{background:var(--soft);color:var(--mut)}
+.modal{display:none;position:fixed;inset:0;background:#020a1ccc;z-index:20;align-items:center;justify-content:center;padding:14px}.modal.open{display:flex}
+.mb{background:var(--card);color:var(--ink);border-radius:18px;width:min(760px,100%);max-height:92vh;overflow:auto}
+.mh{position:sticky;top:0;background:var(--card);padding:16px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;z-index:2}
+.mbody{padding:18px 20px}.mbody h3{font-size:12px;color:var(--red);text-transform:uppercase;letter-spacing:.1em;margin:18px 0 6px}.mbody p{margin:0}
+.copy{background:var(--soft);border-radius:10px;padding:12px;margin-top:4px;white-space:pre-wrap;font-size:14px}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:9px 13px}.btn.p{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.mf{display:flex;justify-content:space-between;gap:8px;padding:14px 20px;border-top:1px solid var(--line)}
+.chk{display:grid;gap:6px}.chk label{display:flex;gap:8px;align-items:flex-start}
+.ol{margin:4px 0;padding-left:22px}.ol li{margin:6px 0}.calc{display:grid;grid-template-columns:1fr 1.3fr;gap:14px}
+.in{display:grid;gap:12px}.in label{display:grid;gap:3px;font-size:13px;color:var(--mut)}.in label b{color:var(--ink);float:right}.in input[type=range]{width:100%;accent-color:var(--red)}
+.big{font-size:34px;font-weight:800;color:var(--red);line-height:1.1}
+.fun div{display:flex;align-items:center;gap:10px;margin:8px 0}.fun .bar{height:34px;background:linear-gradient(90deg,var(--navy),var(--navy2));border-radius:8px;color:#fff;display:flex;align-items:center;padding:0 10px;font-weight:700;font-size:13px;white-space:nowrap;min-width:60px}.fun .bar.r{background:var(--red)}.fun span{font-size:12px;color:var(--mut)}
+svg{width:100%;height:auto;display:block}svg text{fill:var(--mut);font-size:11px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:6px;align-items:center}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--red);font-size:11px;text-transform:uppercase}
+.ficha{border:2px solid var(--gold);border-radius:16px;padding:16px;background:var(--card);margin-top:10px}
+.ficha summary{cursor:pointer;list-style:none}.ficha summary::-webkit-details-marker{display:none}.ficha summary h4:after{content:"▾";margin-left:auto;color:var(--mut)}.ficha[open] summary h4:after{content:"▴"}.ficha h4{font-size:18px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ficha .why{color:var(--mut);font-size:13px;margin:6px 0 10px}
+.ficha td:first-child{width:36%;color:var(--mut);font-weight:600}
+.dot{display:inline-block;width:12px;height:12px;border-radius:4px}
+.todayc{border-left:6px solid var(--red);margin-top:16px;display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap}
+.todayc p{margin:2px 0 0;color:var(--mut);font-size:13px}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;text-align:center}.vs .box{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--soft)}.vs .ar{font-size:24px;color:var(--red);font-weight:800}
+@media(max-width:1000px){.shell{grid-template-columns:minmax(0,1fr)}.side{position:relative;height:auto;padding:12px 14px}.side small{display:none}.nav{display:flex;overflow:auto}.nav button{white-space:nowrap}.kpis,.g4{grid-template-columns:repeat(2,1fr)}.calc,.g3{grid-template-columns:1fr}.tl{grid-template-columns:1fr 1fr}.days{grid-template-columns:repeat(3,minmax(0,1fr))}.day.blank{display:none}}
+@media(max-width:650px){.days{grid-template-columns:repeat(2,minmax(0,1fr))}.g2{grid-template-columns:1fr}.search{width:100%}.vs{grid-template-columns:1fr}.vs .ar{transform:rotate(90deg)}}
+@media print{.side,.tools,.modal{display:none}.shell{display:block}.view{display:block!important}}
+.b-task{background:var(--navy);color:#fff}
+:root[data-theme="dark"] .b-task{background:#2c4f8f}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .b-task{background:#2c4f8f}}
+.lv3{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:10px;align-items:stretch}
+.lv3 .lv{border:1px solid var(--line);border-top:5px solid var(--navy);border-radius:14px;padding:14px;background:var(--card)}
+.lv3 .lv.l2{border-top-color:var(--red)}.lv3 .lv.l3{border-top-color:var(--gold)}
+.lv3 .lv>b{display:block;font-size:16px}.lv3 .lv small{display:block;color:var(--mut);font-size:12px;margin-bottom:6px}.lv3 .lv ul{margin:6px 0 0;padding-left:18px;font-size:13px}.lv3 .lv li{margin:3px 0}
+.lv3 .ar{align-self:center;font-size:26px;color:var(--red);font-weight:800}
+.gstep{margin-top:14px}.gstep>h4{font-size:17px;display:flex;gap:10px;align-items:center}.gstep>h4 .num{background:var(--red);color:#fff;border-radius:99px;min-width:28px;height:28px;display:inline-grid;place-items:center;font-size:14px}
+.gt td:first-child{width:34%;color:var(--mut);font-weight:600}.gt td{font-size:13.5px}
+.cbtn{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:8px;padding:3px 9px;font-size:12px;margin-left:6px;white-space:nowrap}
+.cbtn:hover{border-color:var(--red)}
+div.val{display:block;margin:4px 0}
+.val{background:var(--soft);border-radius:8px;padding:6px 9px;display:inline-block;margin:2px 0;font-weight:600;white-space:pre-wrap}
+.adc{border:1px solid var(--line);border-left:6px solid var(--red);border-radius:14px;padding:14px;background:var(--card)}
+.adc h4{font-size:16px}.adc .row{margin-top:10px}.adc .row>small{display:block;color:var(--mut);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px}
+.adc .txt{background:var(--soft);border-radius:10px;padding:10px;white-space:pre-wrap;font-size:13px;max-height:260px;overflow:auto}
+.ok{color:var(--ok);font-weight:800}.bad{color:var(--red);font-weight:800}
+.faq details{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card);margin-top:8px}.faq summary{cursor:pointer;font-weight:700}.faq details p,.faq details ol{margin:8px 0 0;font-size:13.5px}
+.task{border:2px solid var(--navy);border-radius:14px;padding:14px;margin-top:8px}.task.hot{border-color:var(--red)}
+@media(max-width:1000px){.lv3{grid-template-columns:1fr}.lv3 .ar{transform:rotate(90deg);justify-self:center}}
+
+</style></head><body>
+<div class="shell">
+<aside class="side"><div class="brand">Tecno<span>móvil</span></div><small>Plan de publicaciones · 7 dic – 5 mar</small><nav class="nav">
+<button class="on" data-v="v1">01 · Resumen</button><button data-v="v2">02 · Calendario</button><button data-v="v3">03 · Publicidad ★</button><button data-v="v4">04 · Impacto en ventas</button><button data-v="v5">05 · Cómo publicar</button></nav></aside>
+<main class="main">
+
+<!-- ============ 01 RESUMEN ============ -->
+<section class="view on" id="v1">
+<div class="hero"><div class="eyebrow" style="color:#ffd2c8">Plan 7 dic 2026 – 5 mar 2027 · Facebook + Instagram</div><h1>Una cosa al día, sin saturarte.</h1><p>Tu material alcanza hasta marzo publicando una sola pieza de lunes a viernes y una historia al día. Aquí ves qué subir, a qué hora, el texto listo para copiar y qué tarea de publicidad te toca.</p></div>
+<div class="card todayc" id="hoy"></div>
+<div class="kpis"><div class="card kpi"><b>69</b><small>piezas: 29 carruseles y fotos + 35 individuales + 4 reels + «Síguenos en Instagram»</small></div><div class="card kpi"><b>10</b><small>destacadas de Instagram (63 historias)</small></div><div class="card kpi"><b>Q715</b><small>1 campaña con 11 anuncios · 10 al 22 dic · ≈ US$93</small></div><div class="card kpi"><b>1 al día</b><small>lun–vie: 1 publicación + 1 historia · sáb y dom: solo 1 historia · hasta el 5 de marzo</small></div></div>
+
+<h2 class="sec">Tu material (ya está listo)</h2><p class="sub">El calendario te dice en qué carpeta está cada cosa.</p>
+<div class="g3">
+<div class="card"><span class="pill">Publicaciones</span><p style="margin:10px 0 4px;font-size:13px">29 carpetas numeradas, cada una con sus imágenes en orden y su texto. En el plan van de la 01 a la 28; la 29 es extra.</p><div class="path">Descargas › Tecnomovil › Publicaciones</div></div>
+<div class="card"><span class="pill">Reels</span><p style="margin:10px 0 4px;font-size:13px">4 videos terminados. De cada carpeta usas el archivo «FINAL - ….mp4» y la imagen «portada.png».</p><div class="path">Documentos › Reels con Claude › Reels</div></div>
+<div class="card"><span class="pill">Historias y destacadas</span><p style="margin:10px 0 4px;font-size:13px">10 juegos de historias. La imagen «00 - Portada» de cada juego es el círculo de la destacada.</p><div class="path">Descargas › Tecnomovil › Historias</div></div>
+</div>
+
+<h2 class="sec">¿Historias y destacadas son lo mismo?</h2><p class="sub">Casi: una destacada es una historia que guardas en tu perfil.</p>
+<div class="g2"><div class="card"><div class="vs"><div class="box"><b>Historia</b><br><small>Se sube y desaparece a las 24 horas.</small></div><div class="ar">→</div><div class="box"><b>Destacada</b><br><small>Esas mismas historias guardadas en un círculo de tu perfil. No desaparecen.</small></div></div></div>
+<div class="card"><p style="margin:0;font-size:14px">Tus carpetas <b>«Historias» y «Destacadas Instagram» tienen exactamente las mismas imágenes</b>. Usa solo «Historias». Cada día subes un juego como historia y, ese mismo día, en la app de Instagram lo guardas como destacada con su «00 - Portada». Las 8 que faltan las subes el 7 y el 8 de diciembre, junto con la base de Instagram.</p><p class="sub" style="margin-top:8px">Facebook no tiene destacadas: allá la historia solo dura 24 horas, y está bien así.</p></div></div>
+
+<h2 class="sec">La ruta hasta marzo</h2><div class="tl">
+<div><b>7 – 9 dic · Base</b><small><b>Lunes 7 y martes 8:</b> subes a Instagram 7 piezas y las 8 destacadas que faltan, para que el perfil se vea completo. <b>Martes 8:</b> revisas el pago. <b>Miércoles 9:</b> creas la campaña.</small></div>
+<div><b>10 – 22 dic</b><small><b>La campaña corre sola.</b> Revisiones el 15 y el 18. Reel 3 y las piezas que también son anuncios.</small></div>
+<div><b>23 dic – 15 ene</b><small>Navidad, cierre de año y regreso de empresas y colegios. El 23 anotas los resultados de la campaña.</small></div>
+<div><b>18 ene – 5 mar</b><small>El resto de carruseles e individuales y el Reel 4. A mediados de febrero empieza a grabar material nuevo.</small></div></div>
+
+<h2 class="sec">Lo que haces cada día</h2><div class="g4">
+<div class="card step"><b>1 · PUBLICAR</b><h4>Una sola cosa</h4><p>De lunes a viernes, 1 publicación (carrusel, foto, individual o reel) en Meta Business Suite, marcando Facebook e Instagram. Sábado y domingo no hay feed.</p></div>
+<div class="card step"><b>2 · HISTORIA</b><h4>Una historia</h4><p>El juego de historias que toca, o compartir la publicación del día. El sábado, la tarjeta «Cotiza».</p></div>
+<div class="card step"><b>3 · CONTESTAR</b><h4>Mensajes y comentarios</h4><p>Responder en menos de 1 hora hábil. El primero que contesta suele ganar la cotización.</p></div>
+<div class="card step"><b>4 · ANOTAR</b><h4>En tu Excel</h4><p>Cada persona que escribe: de qué anuncio vino, producto y estado.</p></div></div>
+<div class="note"><b>Antes de publicar:</b> algunas publicaciones tienen una línea «Revisa antes» (un dato, una medida o un permiso de cliente). Confírmalo con la empresa; si no se puede confirmar, quita ese dato del texto.</div>
+</section>
+
+
+<!-- ============ 02 CALENDARIO ============ -->
+<section class="view" id="v2">
+<div class="eyebrow">Ejecución diaria</div><h2 class="sec" style="margin-top:4px">Calendario · 7 dic – 5 mar</h2><p class="sub">Toca un día: ves la tarea de publicidad (si hay), la carpeta exacta, la hora, el texto listo para copiar y la historia del día. Tu avance se guarda en este navegador.</p>
+<div class="card"><div style="display:flex;justify-content:space-between;gap:10px"><b>Avance</b><span id="pt" class="sub" style="margin:0"></span></div><div class="prog" style="margin-top:7px"><i id="pb"></i></div></div>
+<div class="g2" style="margin-top:12px"><div class="card"><b>Mezcla de piezas</b><svg id="mix" viewBox="0 0 320 130"></svg></div><div class="card"><b>Piezas por semana</b><svg id="wk" viewBox="0 0 320 130"></svg></div></div>
+<div class="legend" style="margin-top:12px"><span><i style="background:#0b2a5c"></i>Carrusel</span><span><i style="background:#2f7fd1"></i>Foto</span><span><i style="background:#e4482b"></i>Reel</span><span><i style="background:#1f9d6b"></i>Individual (1 imagen)</span><span><span class="bdg" style="position:static;display:inline-flex"><span class="b-star">★ EN CAMPAÑA</span></span> esa pieza también es anuncio</span><span><span class="bdg" style="position:static;display:inline-flex"><span class="b-task">REVISIÓN</span></span> ese día hay una tarea de publicidad</span></div>
+<div class="tools"><div class="chips" id="fl"></div><div class="chips"><button class="btn p" id="gohoy">Abrir el día de hoy</button><input id="q" class="search" placeholder="Buscar tema…"></div></div>
+<div id="cal"></div>
+</section>
+
+<!-- ============ 03 PUBLICIDAD ============ -->
+<section class="view" id="v3">
+<div class="eyebrow">Publicidad pagada · todo desde Meta Business</div><h2 class="sec" style="margin-top:4px">Tu campaña ★ · Q715 ≈ US$93</h2><p class="sub">Esta pestaña es tu guía completa. Síguela en orden: entender (2 min) → revisar el pago (martes 8) → crear (miércoles 9 dic) → revisar (15 y 18 dic). Todo se paga con la tarjeta de tu cuenta de anuncios Tecnomovilgt, en quetzales.</p>
+<div class="kpis"><div class="card kpi"><b>1</b><small>campaña: «Mensajes WhatsApp · Dic 2026»</small></div><div class="card kpi"><b>11</b><small>anuncios: 3 reels + 8 imágenes</small></div><div class="card kpi"><b>Q55</b><small>por día, del 10 al 22 de diciembre (13 días)</small></div><div class="card kpi"><b>Q715</b><small>en total ≈ US$93 · quedan Q55 de margen</small></div></div>
+
+<h2 class="sec">1 · Cómo funciona una campaña</h2><p class="sub">Meta ordena la publicidad en 3 niveles, uno dentro del otro. Tú vas a tener 1 campaña, con 1 conjunto, con 11 anuncios.</p>
+<div class="lv3">
+<div class="lv"><small>NIVEL 1</small><b>Campaña</b><ul><li><b>Qué quieres:</b> que te escriban (mensajes).</li><li><b>Cuánto gastas:</b> Q55 al día.</li><li>Meta reparte ese dinero solo entre tus anuncios.</li></ul></div>
+<div class="ar">→</div>
+<div class="lv l2"><small>NIVEL 2</small><b>Conjunto de anuncios</b><ul><li><b>A quién:</b> toda Guatemala, 25 años o más.</li><li><b>Cuándo:</b> 10 al 22 de diciembre.</li><li><b>Dónde te escriben:</b> WhatsApp 3231 7218.</li></ul></div>
+<div class="ar">→</div>
+<div class="lv l3"><small>NIVEL 3</small><b>Anuncios</b><ul><li><b>Lo que la gente ve:</b> 3 reels y 8 imágenes.</li><li>Meta le enseña cada uno a quien más le interesa y le da más dinero al que mejor funciona.</li></ul></div>
+</div>
+<div class="g2" style="margin-top:14px"><div class="card"><b>¿«Promocionar» o campaña?</b><table style="margin-top:6px"><thead><tr><th></th><th>Botón «Promocionar»</th><th>Campaña</th></tr></thead><tbody>
+<tr><td>Dónde se hace</td><td>En cada publicación</td><td>Administrador de anuncios</td></tr>
+<tr><td>Anuncios</td><td>1 por promoción</td><td>Varios juntos</td></tr>
+<tr><td>El dinero</td><td>Lo divides tú a mano</td><td>Meta lo pasa al que mejor funciona</td></tr>
+<tr><td>Control</td><td>Poco</td><td>Total (por ejemplo, quitar Audience Network)</td></tr>
+<tr><td><b>Para Tecno Móvil</b></td><td class="bad">No lo uses</td><td class="ok">✔ Esto usamos</td></tr></tbody></table></div>
+<div class="card"><b>¿Por qué así? (lo que explica el video, adaptado)</b><ol class="ol"><li><b>Una sola campaña y un solo conjunto con varios anuncios:</b> Meta prueba todos y apuesta por el que trae más mensajes. El video recomienda 10 o más; tú tienes 11.</li><li><b>Público abierto</b> (sin intereses): Meta encuentra sola a quién le interesa un rótulo y a quién un marcador, según el anuncio.</li><li><b>Sin Audience Network:</b> son apps y juegos de terceros donde casi nunca sale un cliente real.</li><li><b>Objetivo «Interacción → mensajes de WhatsApp»</b> y no «Ventas»: el video vende por internet, pero Tecno Móvil vende por cotización.</li><li><b>Termina el 22 de diciembre</b>, antes de Navidad: esos días la gente está de vacaciones y casi no cotiza.</li></ol></div></div>
+
+<h2 class="sec">2 · Calendario de la publicidad</h2><p class="sub">Cada tarea también aparece en el día correspondiente de la pestaña Calendario.</p>
+<div class="card"><table id="adtl"><thead><tr><th>Fecha</th><th>Tarea</th><th>Tiempo</th></tr></thead><tbody></tbody></table></div>
+<div class="g2" style="margin-top:14px"><div class="card"><b>Cómo se gasta el dinero</b><svg id="spend" viewBox="0 0 420 190"></svg></div>
+<div class="card"><b>Regla de oro</b><p style="margin:6px 0 0;font-size:14px">Del 10 al 14 de diciembre <b>no toques la campaña</b>. Meta está en «fase de aprendizaje»: si cambias el presupuesto, el público o los anuncios, vuelve a empezar y gastas de más. Tu trabajo esos días es <b>contestar rápido cada WhatsApp</b> y anotarlo en el Excel.</p><p class="sub" style="margin-top:10px">Es normal que algunos días gaste un poco más y otros menos. En total nunca pasa de Q55 × 13 días, y además le pondrás un límite de Q800 a la cuenta como seguro.</p></div></div>
+
+<h2 class="sec">3 · Antes de crear la campaña</h2><p class="sub">Tres tareas cortas. La 1 y la 3 ya las hiciste (WhatsApp Business listo). Solo falta la 2: el martes 8.</p>
+<div id="prep"></div>
+
+<h2 class="sec">4 · Paso a paso: crear la campaña (miércoles 9 dic)</h2><p class="sub">Hazlo en la compu, no en el celular. Ten abiertas esta guía y Meta lado a lado. Tiempo: 30 a 45 minutos la primera vez. Cada valor tiene su botón «Copiar».</p>
+<div id="guia"></div>
+
+<h2 class="sec">5 · Tus 11 anuncios</h2><p class="sub">Lo que pegas en cada anuncio. El «mensaje prellenado» es lo que el cliente ve escrito en WhatsApp al tocar el anuncio: así sabes de qué anuncio vino.</p>
+<div class="g2" id="ads6"></div>
+
+<h2 class="sec">6 · Revisar resultados</h2><div id="review"></div>
+
+<h2 class="sec">7 · Si algo sale mal</h2><div class="faq">
+<details><summary>Mi anuncio dice «Rechazado»</summary><ol><li>En el Administrador de anuncios, pestaña Anuncios, toca el anuncio rechazado: arriba sale el motivo.</li><li>Si crees que es un error, toca <b>«Solicitar revisión»</b>. Meta responde en 1 o 2 días.</li><li>Los otros anuncios siguen corriendo; la campaña no se detiene.</li><li>Si no entiendes el motivo, mándame una captura y te digo qué cambiar.</li></ol></details>
+<details><summary>Lleva más de 24 horas «En revisión»</summary><p>Es normal que tarde con cuentas nuevas en publicidad. Por eso la creas el 30 y empieza el 1. Si pasan 48 horas, entra a business.facebook.com → Ayuda → Soporte y abre un caso.</p></details>
+<details><summary>La campaña está activa pero no gasta (0 impresiones)</summary><ol><li>Revisa que los tres interruptores estén encendidos (azul): campaña, conjunto y anuncios.</li><li>Revisa «Facturación y pagos»: si hay un aviso rojo, el pago falló (ver siguiente punto).</li><li>Revisa que la fecha de inicio sea 10 de diciembre de 2026 y no otro año.</li></ol></details>
+<details><summary>El pago fue rechazado</summary><p>Casi siempre es el banco: Meta cobra desde el extranjero (Irlanda) y muchos bancos de Guatemala bloquean esos cargos. Llama al banco y pide habilitar <b>compras por internet e internacionales</b>. Luego, en «Facturación y pagos», toca «Pagar ahora» o vuelve a intentar.</p></details>
+<details><summary>No me aparece WhatsApp en «Apps de mensajes»</summary><p>El número todavía no está conectado a la página (tarea del 27 de noviembre). Mientras lo conectas, marca <b>Messenger</b> e <b>Instagram</b>: los mensajes te llegan a la bandeja de Meta Business Suite. Cuando conectes WhatsApp, edita el conjunto y márcalo.</p></details>
+<details><summary>Me sale «Público Advantage+» y no encuentro dónde poner la edad 25–60</summary><p>Es normal, Meta lo pone por defecto. En «Controles de público» deja <b>Ubicación: Guatemala</b> y <b>Edad mínima: 25</b>. Si te deja agregar una sugerencia de edad, pon 25 a 60. No agregues intereses.</p></details>
+<details><summary>No me deja cambiar a «Ubicaciones manuales»</summary><p>Déjalo en «Ubicaciones Advantage+». No pasa nada grave: Meta casi no le da dinero a Audience Network cuando el objetivo es mensajes.</p></details>
+<details><summary>Me pide verificar mi identidad o el negocio</summary><p>Sigue los pasos que te da Meta (foto de DPI o documentos de la empresa). Puede tardar 1 o 2 días; por eso es bueno crear la campaña antes del 1. No mandes esos documentos por ningún otro lado: solo dentro de business.facebook.com.</p></details>
+<details><summary>Me llegan mensajes de otros países o de spam</summary><p>Pasa un poco. No los contestes ni los cuentes en el Excel. Si son muchos (más de la mitad), dime y lo ajustamos.</p></details>
+<details><summary>Ya está corriendo y me equivoqué en un texto</summary><p>No edites el anuncio que ya funciona: reinicia su aprendizaje. Si el error es grave (precio, teléfono), apágalo, duplícalo, corrige la copia y publícala.</p></details>
+</div>
+
+<h2 class="sec">8 · Atender cada mensaje</h2><div class="g4"><div class="card step"><b>1</b><h4>Responder</h4><p>En menos de 1 hora hábil. Escribe «/datos» para mandar la lista de lo que necesitas.</p></div><div class="card step"><b>2</b><h4>Preguntar</h4><p>Producto, medidas o distancia, interior o exterior, colores, lugar.</p></div><div class="card step"><b>3</b><h4>Cotizar</h4><p>Enviar ejemplos y la cotización. Ponle la etiqueta «Cotizado».</p></div><div class="card step"><b>4</b><h4>Seguir</h4><p>A los 2 o 3 días, si no responde, un mensaje corto. Etiqueta «Seguimiento».</p></div></div>
+<div class="card" style="margin-top:14px;overflow-x:auto"><b>Columnas para tu Excel de prospectos</b><table style="margin-top:6px"><thead><tr><th>Fecha</th><th>Nombre</th><th>Teléfono</th><th>Anuncio</th><th>Producto</th><th>Lugar</th><th>Estado</th><th>Monto cotizado</th><th>Notas</th></tr></thead><tbody><tr><td>01/12</td><td>Juan Pérez</td><td>5555 5555</td><td>01 · Reel Rótulo</td><td>Rótulo de precios</td><td>Escuintla</td><td>Cotizado</td><td>Q—</td><td>Quiere 3 precios</td></tr></tbody></table><p class="sub" style="margin:8px 0 0">«Anuncio» lo sabes por el mensaje prellenado con el que te escribe. Estado: Nuevo · Cotizado · Seguimiento · Ganado · Perdido. (La fila es solo un ejemplo.)</p></div>
+
+<h2 class="sec">9 · Palabras que vas a ver en Meta</h2><div class="card"><table><tbody>
+<tr><td><b>Administrador de anuncios</b></td><td>La herramienta de Meta Business donde se crean y se miden las campañas.</td></tr>
+<tr><td><b>Presupuesto de la campaña Advantage</b></td><td>Pones el dinero en la campaña y Meta lo reparte solo entre los anuncios.</td></tr>
+<tr><td><b>Fase de aprendizaje</b></td><td>Los primeros días Meta prueba a quién mostrar cada anuncio. No toques nada mientras tanto.</td></tr>
+<tr><td><b>Resultados</b></td><td>En esta campaña, «Conversaciones de mensajes iniciadas»: personas que te escribieron.</td></tr>
+<tr><td><b>Costo por resultado</b></td><td>Cuánto te costó cada conversación. Es el número más importante.</td></tr>
+<tr><td><b>Importe gastado</b></td><td>Lo que ya se gastó.</td></tr>
+<tr><td><b>Alcance / Impresiones</b></td><td>Personas distintas que vieron el anuncio / veces que se mostró.</td></tr>
+<tr><td><b>Frecuencia</b></td><td>Cuántas veces en promedio lo vio cada persona. Si pasa de 4, la gente se cansa.</td></tr>
+<tr><td><b>Audience Network</b></td><td>Apps y juegos de terceros. Lo quitamos.</td></tr>
+<tr><td><b>Mensaje prellenado</b></td><td>Texto que aparece escrito en el WhatsApp del cliente al tocar el anuncio.</td></tr>
+</tbody></table></div>
+<div class="note"><b>Si consigues un poco más (≈ US$30 / Q230):</b> no lo gastes en la última semana de diciembre (la gente está de vacaciones). Úsalo del 5 al 11 de enero con los anuncios que mejor funcionaron, cuando empresas y colegios regresan. Y recuerda: esta campaña sirve para probar qué funciona; no garantiza ventas.</div>
+</section>
+
+
+<!-- ============ 04 IMPACTO ============ -->
+<section class="view" id="v4">
+<div class="eyebrow">Para presentar a la dirección</div><h2 class="sec" style="margin-top:4px">Cómo el marketing sube seguidores y ventas</h2><p class="sub">Mueve la inversión y la venta promedio: todo se recalcula. Son escenarios de planificación, no promesas; se reemplazan con los datos reales de Meta.</p>
+<div class="card calc"><div class="in"><label>Inversión en anuncios (US$)<b id="o1"></b><input type="range" id="inv" min="50" max="500" step="10" value="100"></label><label>Venta promedio por proyecto (Q)<b id="o5"></b><input type="range" id="tk" min="30000" max="200000" step="5000" value="80000"></label><div class="note" style="margin:0"><b>Promedios fijos del modelo</b><br>• Costo por mensaje: US$3 (estimación para B2B en Guatemala).<br>• Mensajes que piden cotización real: 20% (estimación).<br>• Cotizaciones que se cierran: 20%. Reportes de ventas B2B ubican el promedio en 19–21%.<br>• Seguidores: 1%, 4% y 8% mensual (rangos ilustrativos).</div></div>
+<div><div class="g2"><div><small class="sub">Ventas esperadas</small><div class="big" id="r1"></div></div><div><small class="sub">Ingresos estimados</small><div class="big" id="r2"></div></div></div>
+<div class="fun" id="fun"></div><div class="legend"><span id="roi"></span></div></div></div>
+<div class="g2" style="margin-top:14px"><div class="card"><b>Seguidores de Facebook en 6 meses</b><p class="sub">Hoy: 1,300</p><svg id="ln" viewBox="0 0 420 240"></svg><div class="legend"><span><i style="background:#8aa4d6"></i>Sin plan (1%/mes)</span><span><i style="background:#0b2a5c"></i>Solo contenido (4%)</span><span><i style="background:#e4482b"></i>Contenido + pauta</span></div></div>
+<div class="card"><b>Alcance mensual estimado</b><p class="sub">Personas distintas que ven publicaciones</p><svg id="rc" viewBox="0 0 420 240"></svg><div class="legend"><span>Hoy: lo que muestre Insights. Referencia ilustrativa.</span></div></div></div>
+<div class="g2" style="margin-top:14px"><div class="card"><b>Antes vs. con el plan</b><table><thead><tr><th></th><th>Antes</th><th>Con el plan</th></tr></thead><tbody><tr><td>Publicaciones</td><td>Irregular</td><td>1 al día de lunes a viernes + 1 historia diaria</td></tr><tr><td>Instagram</td><td>Cuenta nueva, vacía</td><td>68 piezas hasta marzo y 10 destacadas</td></tr><tr><td>Videos</td><td>Ninguno</td><td>4 reels con narración</td></tr><tr><td>Captación</td><td>Orgánica</td><td>Orgánica + 1 campaña de mensajes a WhatsApp</td></tr><tr><td>Seguimiento</td><td>Sin registro</td><td>Registro de prospectos en Excel</td></tr></tbody></table></div>
+<div class="card"><b>Qué medir cada semana</b><table><tbody><tr><td>Alcance y visitas</td><td>Insights</td></tr><tr><td>Mensajes recibidos</td><td>Inbox / WhatsApp</td></tr><tr><td>Costo por conversación</td><td>Administrador de anuncios</td></tr><tr><td>De qué anuncio vino cada mensaje</td><td>Mensaje prellenado → Excel</td></tr><tr><td>Cotizaciones enviadas</td><td>Excel</td></tr><tr><td>Ventas por redes</td><td>Excel</td></tr></tbody></table></div></div>
+<div class="note">El crecimiento real depende de precio, capacidad de producción y rapidez de respuesta. Medir a los 30 y 60 días antes de prometer cifras.</div>
+</section>
+
+<!-- ============ 05 CÓMO PUBLICAR ============ -->
+<section class="view" id="v5"><div class="eyebrow">Paso a paso</div><h2 class="sec" style="margin-top:4px">Cómo publicar cada cosa</h2><p class="sub">Consúltala la primera vez que subas cada tipo de pieza.</p>
+<div class="g2">
+<div class="card"><h4>Publicación (carrusel o foto)</h4><ol class="ol"><li>Meta Business Suite → <b>Crear publicación</b>.</li><li>Marca la página <b>Tecnomovilgt</b> y la cuenta <b>@tecnomovilguatemala</b>.</li><li>Agrega las imágenes de la carpeta del día <b>en orden</b> (Imagen 1, 2, 3…).</li><li>Pega el texto (botón «Copiar» del calendario).</li><li>Publica, o «Programar» a la hora del calendario.</li></ol></div>
+<div class="card"><h4>Reel</h4><ol class="ol"><li>Meta Business Suite → <b>Crear reel</b>, marcando Facebook e Instagram.</li><li>Sube el archivo <b>«FINAL - ….mp4»</b> de la carpeta del reel.</li><li>Portada: «Subir imagen» → <b>portada.png</b> de la misma carpeta.</li><li>Pega el texto y publica o programa.</li><li>Después compártelo en tu historia.</li></ol></div>
+<div class="card"><h4>Historias</h4><ol class="ol"><li>Desde la app de Instagram (o Business Suite → Crear historia, marcando Facebook e Instagram).</li><li>Sube las imágenes del juego en orden: 01, 02, 03…</li><li><b>No subas «00 - Portada»</b>: esa es solo para el círculo de la destacada.</li><li>Publica. Duran 24 horas.</li></ol></div>
+<div class="card"><h4>Destacadas (solo en la app de Instagram)</h4><ol class="ol"><li>Con las historias del día ya publicadas, ve a tu perfil → <b>Nueva</b> (círculo con +).</li><li>Elige las historias de hoy → Siguiente.</li><li>Escribe el nombre (Cotiza, Nosotros…) → <b>Editar portada</b> → ícono de galería → «00 - Portada.png».</li><li>Instagram pone primero la destacada que actualizaste último. Por eso los lunes agregas una historia a «Cotiza»: así siempre queda de primera.</li></ol></div>
+<div class="card"><h4>Pasar el material al celular</h4><ol class="ol"><li>Las historias y destacadas se hacen desde el celular.</li><li>Sube la carpeta «Historias» a Google Drive (o mándatela por WhatsApp) y guarda las imágenes en tu galería.</li><li>Es una sola vez; las publicaciones y reels puedes subirlos desde la compu.</li></ol></div>
+<div class="card"><h4>Perfil y WhatsApp</h4><ol class="ol"><li>Bio sugerida: <i>Tecnología LED hecha en Guatemala 🇬🇹 Marcadores, rótulos de precios, pantallas y más. Cotiza: 3231 7218</i> + enlace tecnomovilgt.com.</li><li>Conecta <b>WhatsApp Business (3231 7218)</b> a la página: así los anuncios mandan los mensajes directo a WhatsApp.</li><li>En WhatsApp Business: mensaje de bienvenida y respuestas rápidas.</li><li>Responde comentarios en la primera hora después de publicar.</li></ol></div>
+</div>
+<h2 class="sec">Tus 10 destacadas</h2><p class="sub">Carpeta: Descargas › Tecnomovil › Historias</p><div class="card" style="overflow-x:auto"><table id="hlt"><thead><tr><th>#</th><th>Destacada</th><th>Carpeta</th><th>Historias</th><th>Se sube el</th></tr></thead><tbody></tbody></table></div>
+<div class="note"><b>Material extra (fuera del calendario):</b> la <b>Publicación 29 · Iluminación LED</b> úsala solo si todavía venden iluminación (sus fotos son de 2015). El <b>carrusel 1</b> (Tecnomovil › carrusel 1) es el de lanzamiento: si no lo publicaste, guárdalo para enero. La carpeta «Destacadas Instagram» es una copia de «Historias», no necesitas las dos.</div>
+<div class="note"><b>Seguridad y permisos:</b> muestra clientes y lugares solo con su permiso, y no publiques datos confidenciales ni precios de terceros.</div>
+</section>
+</main></div>
+
+<div class="modal" id="m"><div class="mb"><div class="mh"><div><div class="eyebrow" id="md"></div><h3 id="mt" style="font-size:20px;margin-top:4px"></h3></div><button class="btn" id="x" aria-label="Cerrar">✕</button></div><div class="mbody" id="mbd"></div><div class="mf"><button class="btn" id="pv">← Anterior</button><button class="btn p" id="dn"></button><button class="btn" id="nx">Siguiente →</button></div></div></div>
+
+<script>
+/* ---------- MATERIAL ---------- */
+const TEL='Tel. 3231 7218 | tecnomovilgt.com';
+const PUB={
+1:{t:"Somos Tecno Móvil",n:5,hl:"Nosotros",rev:"Después de publicarla, fíjala arriba en tu perfil de Facebook y de Instagram.",cap:`Somos Tecno Móvil, una empresa guatemalteca dedicada a diseñar, fabricar e instalar soluciones con tecnología LED. 💡
+
+Desarrollamos marcadores deportivos, rótulos de precios para gasolineras, pantallas LED, relojes y cronómetros, sistemas de turnos, contadores de días sin accidentes y semáforos. Cada proyecto lo trabajamos a la medida, desde el diseño del circuito hasta la instalación en sitio.
+
+Si tienes un proyecto en mente, con gusto te asesoramos.
+
+${TEL}
+
+#TecnoMovil #HechoEnGuatemala #TecnologiaLED #RotulosLED #Guatemala`},
+2:{t:"Marcadores deportivos",n:6,hl:"Marcadores",cap:`Un buen marcador cambia la experiencia de cada partido. 🏀
+
+Fabricamos marcadores LED para básquetbol, fútbol, futsal, béisbol y softbol, con tiempo, puntos, periodo y faltas visibles desde cualquier punto de la cancha. Se operan con control remoto inalámbrico y los instalamos directamente en tu cancha.
+
+Ideales para colegios, municipalidades, ligas y complejos deportivos.
+
+Cotizaciones: ${TEL}
+
+#MarcadoresDeportivos #TecnoMovil #Basquetbol #FutbolGuatemala #HechoEnGuatemala`},
+3:{t:"Proyecto Santiago Atitlán",n:4,hl:"Proyectos",rev:"Si el cliente (escuela, municipalidad o comité) tiene página, etiquétalo para que la comparta.",cap:`Proyecto recién entregado en Santiago Atitlán, Sololá. 📍
+
+Fabricamos este marcador en nuestro taller y lo instalamos en sitio, para que cada partido se viva con el tiempo, el periodo y las faltas a la vista de todos.
+
+Gracias por confiar en Tecno Móvil. Si tu cancha necesita un marcador, escríbenos.
+
+${TEL}
+
+#SantiagoAtitlan #Solola #MarcadoresDeportivos #TecnoMovil #Guatemala`},
+4:{t:"Rótulos de precios para gasolineras",n:6,hl:"Gasolineras",rev:"Confirma que sigan disponibles los dígitos de 25, 30 y 40 cm y los colores (rojo, verde, blanco, ámbar).",cap:`Tus precios, visibles de día y de noche. ⛽
+
+Fabricamos rótulos de precios LED para estaciones de servicio, con dígitos de 25, 30 y 40 cm en rojo, verde, blanco o ámbar. Se integran al diseño de tu rótulo y se leen con claridad desde la carretera.
+
+Diseñamos, instalamos y damos mantenimiento en Guatemala, y también hemos llevado nuestros rótulos a Nicaragua.
+
+Cotiza el rótulo de tu estación: ${TEL}
+
+#Gasolineras #RotulosDePrecios #RotulosLED #TecnoMovil #Guatemala`},
+5:{t:"Anuncio – Gasolineras",n:1,hl:"Gasolineras",rev:"Confirma los tamaños de 25, 30 y 40 cm (también salen en el anuncio 04 de la campaña).",cap:`¿Tus clientes pueden ver tus precios desde la carretera, incluso de noche? ⛽
+
+Un rótulo de precios LED le da a tu estación una imagen moderna y hace que tus precios se lean desde lejos. Lo fabricamos e instalamos en Guatemala, con dígitos de 25, 30 y 40 cm, y te damos mantenimiento cuando lo necesites.
+
+Escríbenos y recibe tu cotización.
+${TEL}
+
+#Gasolineras #RotulosDePrecios #EstacionesDeServicio #TecnoMovil #Guatemala`},
+6:{t:"Así fabricamos un rótulo LED",n:6,hl:"Nosotros",cap:`Así nace un rótulo LED en Tecno Móvil. 🛠️
+
+Todo empieza con el diseño del circuito. Después ensamblamos y soldamos cada módulo, probamos cada dígito encendido en nuestro taller y, finalmente, lo instalamos en tu proyecto.
+
+Fabricar en Guatemala nos permite cuidar cada detalle y darte un respaldo cercano.
+
+${TEL}
+
+#HechoEnGuatemala #Electronica #TecnoMovil #TecnologiaLED #DetrasDeCamaras`},
+7:{t:"Sistema de turnos",n:6,hl:"Turnos",cap:`Una atención ordenada empieza con un buen sistema de turnos. 🎫
+
+Tus clientes esperan con tranquilidad y saben exactamente a qué ventanilla pasar, mientras tu personal llama al siguiente turno desde su puesto con un panel táctil.
+
+Una solución ideal para cooperativas, bancos, clínicas, hospitales, municipalidades y oficinas de atención al público.
+
+Cotiza tu sistema de turnos: ${TEL}
+
+#SistemaDeTurnos #AtencionAlCliente #Cooperativas #TecnoMovil #Guatemala`},
+8:{t:"Días sin accidentes",n:5,hl:"Seguridad",rev:"Si la empresa tiene perfil en LinkedIn, compártela también ahí: es donde está el público de seguridad industrial.",cap:`La seguridad se construye todos los días, y tu equipo merece verlo. 🦺
+
+Nuestros contadores de días sin accidentes muestran el avance en seguridad de tu planta y son un gran apoyo en procesos de certificación y auditorías. Pueden incluir varios contadores por área y la fecha del último incidente, y se actualizan fácilmente con teclado.
+
+Los fabricamos a tu medida, con tu logo y tus colores.
+
+${TEL}
+
+#SeguridadIndustrial #DiasSinAccidentes #SeguridadOcupacional #TecnoMovil #Guatemala`},
+9:{t:"TBT – Uno de nuestros primeros rótulos",n:1,hl:"Gasolineras",rev:"Confirma que la foto sea de 2011 y que el rótulo sea de Tecno Móvil. Si el año no es correcto, cámbialo en el texto. (Quité #TBT porque cae en lunes.)",cap:`Así se veía uno de nuestros primeros rótulos de precios, en 2011. 📷
+
+Desde entonces hemos seguido creciendo junto a las estaciones de servicio de Guatemala, mejorando nuestra tecnología en cada proyecto. Gracias a cada cliente que ha confiado en nosotros a lo largo de estos años.
+
+${TEL}
+
+#Trayectoria #Gasolineras #RotulosDePrecios #TecnoMovil #Guatemala`},
+10:{t:"Anuncio – Marcadores deportivos",n:1,hl:"Marcadores",rev:"Esta misma imagen ya corre como anuncio 05 desde el 10 de diciembre; en el feed solo publícala normal.",cap:`Dale a tu cancha el marcador que se merece. 🏀
+
+Marcadores LED para básquetbol, fútbol, futsal, béisbol y softbol, con control remoto inalámbrico, fabricados e instalados en Guatemala. Te ayudamos a elegir el tamaño y el modelo ideal para tu espacio.
+
+Cotiza hoy: ${TEL}
+
+#MarcadoresDeportivos #Basquetbol #Futsal #TecnoMovil #Guatemala`},
+11:{t:"Pantallas LED Full Color",n:5,hl:"Pantallas",rev:"Las medidas salen de los nombres de tus carpetas. En la imagen 2 se ve el teléfono de la clínica (es el anuncio del cliente). Confirma que la foto del salón (carpeta «AudioLight») sea un proyecto de ustedes.",cap:`Pantallas LED Full Color para comunicar con impacto. 📺
+
+Muestra videos, promociones e imágenes con colores vivos en tu fachada, en tu negocio o en tus eventos. Las fabricamos a la medida, desde formatos de 96 x 144 cm hasta pantallas de 3 x 4 metros.
+
+${TEL}
+
+#PantallasLED #PublicidadDigital #PublicidadExterior #TecnoMovil #Guatemala`},
+12:{t:"Antes y después – Instalación en gasolinera",n:1,hl:"Gasolineras",cap:`De la instalación a los precios en pantalla. ✅
+
+Así quedó este rótulo de precios después de nuestra instalación. Cada dígito se prueba en sitio antes de entregarlo, para que tu estación luzca impecable desde el primer día.
+
+¿Tu rótulo necesita una actualización? Escríbenos.
+${TEL}
+
+#AntesYDespues #Gasolineras #RotulosDePrecios #TecnoMovil #Guatemala`},
+13:{t:"Relojes LED",n:6,hl:"Relojes",rev:"Confirma que sigan disponibles los dígitos de 10 a 40 cm.",cap:`El tiempo, a la vista de todos. ⏰
+
+Nuestros relojes LED se leen desde lejos y se adaptan a cada espacio: fábricas, oficinas, colegios, gimnasios y eventos. Pueden mostrar la hora, la temperatura o funcionar como cronómetro, con dígitos de 10 a 40 cm en distintos colores.
+
+${TEL}
+
+#RelojesLED #Industria #Oficinas #TecnoMovil #Guatemala`},
+14:{t:"Proyecto COSAMI – La Democracia",n:3,hl:"Turnos",rev:"Confirma el nombre correcto del cliente y que estén de acuerdo en aparecer. Si tienen página, etiquétalos.",cap:`Proyecto: sistema de turnos para COSAMI, La Democracia. 📍
+
+Instalamos números LED en cada puerta y ventanilla para que los clientes sepan exactamente a dónde dirigirse. El resultado es una atención más ordenada, ágil y cómoda para todos.
+
+Gracias por confiar en Tecno Móvil.
+${TEL}
+
+#SistemaDeTurnos #AtencionAlCliente #Proyectos #TecnoMovil #Guatemala`},
+15:{t:"Anuncio – Sistema de turnos",n:1,hl:"Turnos",cap:`Menos filas, más orden y clientes más satisfechos. ✅
+
+Con un sistema de turnos LED tus clientes esperan con comodidad y pasan a la ventanilla correcta. Incluye números LED por ventanilla, un panel para llamar al siguiente turno e instalación en tu oficina.
+
+Cotiza tu sistema: ${TEL}
+
+#SistemaDeTurnos #AtencionAlCliente #Cooperativas #TecnoMovil #Guatemala`},
+16:{t:"Pantallas de mensajes",n:5,hl:"Pantallas",rev:"La portada muestra la pantalla de Litegua (cliente). Si no quieres mostrar su nombre, usa otra foto de portada.",cap:`Tu mensaje, siempre encendido. 💡
+
+Las pantallas de mensajes LED son ideales para mostrar precios, promociones, horarios, avisos o una bienvenida. Están disponibles en un color o tricolor, para interior y exterior, y puedes cambiar el texto fácilmente, incluso con control remoto.
+
+${TEL}
+
+#PantallasLED #RotulosLED #Publicidad #TecnoMovil #Guatemala`},
+17:{t:"Instalación en gimnasio",n:4,hl:"Marcadores",rev:"Si recuerdas dónde fue el proyecto, agrégalo al texto («en el gimnasio de …»).",cap:`Del taller a la cancha. 🏀
+
+Así fue la instalación de este marcador de básquetbol: lo fabricamos, lo montamos a la altura ideal y lo dejamos funcionando para el primer partido. Tiempo, puntos, faltas y periodo, visibles desde cualquier punto del gimnasio.
+
+${TEL}
+
+#Basquetbol #MarcadoresDeportivos #Gimnasio #TecnoMovil #Guatemala`},
+18:{t:"Semáforos LED",n:5,hl:"Semáforos",rev:"Confirma que la programación desde el celular (tiempos, horarios, intermitente) esté disponible para clientes.",cap:`Tránsito más seguro con tecnología LED. 🚦
+
+Fabricamos semáforos vehiculares y peatonales que puedes programar desde tu celular: tiempos, horarios y modo intermitente. También desarrollamos barras peatonales LED que marcan el paso seguro.
+
+Una solución para municipalidades, condominios, parqueos, industrias y centros comerciales.
+
+${TEL}
+
+#Semaforos #SeguridadVial #Municipalidades #TecnoMovil #Guatemala`},
+19:{t:"Control remoto inalámbrico",n:1,hl:"Marcadores",cap:`Todo el partido, desde la mesa de control. 🎮
+
+Nuestros marcadores se operan con control remoto inalámbrico: suma puntos, controla el tiempo y marca faltas de forma rápida y sencilla, sin moverte de tu lugar.
+
+${TEL}
+
+#MarcadoresDeportivos #ControlRemoto #Deportes #TecnoMovil #Guatemala`},
+20:{t:"Marcadores para softbol y béisbol",n:5,hl:"Marcadores",rev:"Confirma que el control desde tablet sea una función que ofrecen.",cap:`Marcadores pensados para el diamante. ⚾
+
+Ball, strike, out, inning, hit, error y carreras, visibles desde todo el campo. Están diseñados para exteriores, con dígitos de alto brillo, y también pueden controlarse desde una tablet.
+
+Ideales para ligas, federaciones, municipalidades y campos deportivos.
+${TEL}
+
+#Softbol #Beisbol #MarcadoresDeportivos #TecnoMovil #Guatemala`},
+21:{t:"Contadores LED",n:4,hl:"Relojes",rev:"Confirma los colores disponibles (en las fotos se ven rojo, verde, azul y blanco).",cap:`Si se puede contar, se puede mostrar en grande. 🔢
+
+Nuestros contadores LED son ideales para producción, metas de ventas, visitantes o cuentas regresivas. Los fabricamos en distintos tamaños y colores, con dígitos de hasta 40 cm para que se lean desde lejos.
+
+${TEL}
+
+#ContadorLED #Produccion #Industria #TecnoMovil #Guatemala`},
+22:{t:"Reparación y mantenimiento",n:4,hl:"Nosotros",rev:"Si reparan equipos de otras marcas, agrégalo al texto («reparamos rótulos de cualquier marca»).",cap:`¿Tu rótulo LED dejó de funcionar? 🔧
+
+También ofrecemos reparación y mantenimiento de rótulos de precios, pantallas y marcadores. Hacemos el diagnóstico en sitio, cambiamos lo necesario y probamos todo antes de entregarlo.
+
+Agenda tu revisión: ${TEL}
+
+#Mantenimiento #Reparacion #RotulosLED #TecnoMovil #Guatemala`},
+23:{t:"Rótulos LED a la medida",n:4,hl:"Pantallas",rev:"La imagen 2 (letrero con forma) viene de la carpeta «Pasarelas». Confirma que sea trabajo de ustedes; si no, quítala y publica 3 imágenes.",cap:`¿Tienes una idea? Nosotros la hacemos LED. 💡
+
+Diseñamos rótulos de entrada y salida, letreros con forma, mensajes de bienvenida y señalización a la medida de tu negocio. Cuéntanos qué necesitas y te ayudamos a hacerlo realidad.
+
+${TEL}
+
+#RotulosLED #Señalizacion #Emprendedores #TecnoMovil #Guatemala`},
+24:{t:"Feliz Navidad",n:1,hl:null,rev:"Publícala en la mañana. Puedes programarla desde el 23.",cap:`Feliz Navidad. 🎄
+
+Que estas fiestas estén llenas de luz, paz y momentos en familia. Gracias por acompañarnos este año.
+
+Con cariño, el equipo de Tecno Móvil.
+
+#FelizNavidad #Navidad2026 #TecnoMovil #Guatemala #HechoEnGuatemala`},
+25:{t:"Por qué elegir Tecno Móvil",n:1,hl:"Nosotros",cap:`¿Por qué elegir Tecno Móvil?
+
+Fabricamos en Guatemala, lo que nos permite diseñar cada equipo a la medida de tu proyecto. Además, nos encargamos de la instalación en sitio y te acompañamos después con reparación y mantenimiento.
+
+Tecnología LED hecha aquí, con respaldo cercano. 🇬🇹
+${TEL}
+
+#TecnoMovil #HechoEnGuatemala #TecnologiaLED #Emprendimiento #Guatemala`},
+26:{t:"Cronómetros LED",n:4,hl:"Relojes",cap:`En una competencia, cada segundo cuenta. ⏱️
+
+Nuestros cronómetros LED tienen dígitos grandes y brillantes que atletas, jueces y público pueden ver con claridad. Ideales para natación, competencias y eventos deportivos.
+
+${TEL}
+
+#Cronometro #Natacion #Deportes #TecnoMovil #Guatemala`},
+27:{t:"Nuestros proyectos en Guatemala",n:1,hl:"Proyectos",rev:"Los lugares salen de los nombres de tus carpetas. Revisa que estén bien y agrega los que falten.",cap:`Cerramos el año con proyectos en distintos puntos de Guatemala y también en Nicaragua. 📍
+
+Santiago Atitlán, Aguacatán, Jalapa, Guatalón, San José Pinula, Huité y La Democracia son algunos de los lugares donde ya brilla nuestro trabajo. ¿Dónde será el próximo?
+
+${TEL}
+
+#Guatemala #TecnoMovil #Proyectos #HechoEnGuatemala #TecnologiaLED`},
+29:{t:"Iluminación LED",n:4,hl:null,rev:"Las fotos son de 2015. Publícala SOLO si todavía venden iluminación LED; si no, sáltala (y también la 29.1).",cap:`Más luz, menos consumo. 💡
+
+Ofrecemos lámparas LED para exteriores, pasillos y estaciones de servicio, que iluminan de forma uniforme y consumen menos energía que la iluminación tradicional.
+
+${TEL}
+
+#IluminacionLED #AhorroEnergetico #LED #TecnoMovil #Guatemala`},
+28:{t:"Feliz Año Nuevo",n:1,hl:null,rev:"Publícala en la mañana. Puedes programarla desde el 30.",cap:`Feliz 2027. 🎆
+
+Gracias por confiar en Tecno Móvil durante este año. Empezamos el nuevo año con la misma ilusión de seguir encendiendo tus proyectos.
+
+#FelizAñoNuevo #Feliz2027 #TecnoMovil #Guatemala #HechoEnGuatemala`}
 };
+const REEL={
+1:{t:"Rótulo Chuju Gas km 182",dir:"2026-11-18 · Rótulo Chuju Gas km 182",file:"FINAL - Rótulo Chuju Gas km 182.mp4",dur:"35 s",hl:"Gasolineras",ad:"A",rev:"Si Chuju Gas tiene página, etiquétala para que lo comparta.",cap:`En el kilómetro 182, Chuju Gas ya tiene un rótulo de precios a su medida. ⛽
 
-function parsePts(s) {
-  const lines = String(s || '').split(/\r?\n|;/).map(l => l.trim()).filter(Boolean);
-  let ix = 0, iy = 1; const out = [];
-  for (const l of lines) {
-    const cells = l.split(/[,\t ]+/);
-    if (!/\d/.test(l)) { const c = cells.map(v => v.toLowerCase()); const a = c.findIndex(v => /^x/.test(v)), b = c.findIndex(v => /^y/.test(v)); if (a >= 0 && b >= 0) { ix = a; iy = b; } continue; }
-    const n = cells.map(Number); let x = n[ix], y = n[iy];
-    if (!isFinite(x) || !isFinite(y)) { const nums = (l.match(/-?\d+(?:\.\d+)?/g) || []).map(Number); x = nums[0]; y = nums[1]; }
-    if (isFinite(x) && isFinite(y)) out.push([x, y]);
-  }
-  return out;
+Instalamos un poste nuevo y lo dejamos listo con un rótulo personalizado: orillas redondeadas, el color de la marca y su logo integrado. Los precios de súper, regular y diésel se leen claros desde la carretera.
+
+¿Tu estación necesita un rótulo así? Escríbenos y te cotizamos.
+${TEL}
+
+#Gasolineras #RotulosDePrecios #RotulosLED #TecnoMovil #Guatemala`},
+2:{t:"Marcador La Laguna",dir:"2026-11-18 · Marcador La Laguna",file:"FINAL - Marcador La Laguna.mp4",dur:"30 s",hl:"Marcadores",ad:"B",rev:"Si la Cancha Sintética La Laguna tiene página, etiquétala.",cap:`¿Tu cancha merece verse profesional? ⚽
+
+Este es el marcador LED que hicimos para la Cancha Sintética La Laguna. Muestra los goles del equipo local y del visitante, el periodo y el tiempo de juego, con dígitos brillantes que se leen desde cualquier punto.
+
+Dale a tu cancha el nivel que se merece. Escríbenos y cotiza el tuyo.
+${TEL}
+
+#MarcadoresDeportivos #CanchaSintetica #FutbolGuatemala #TecnoMovil #Guatemala`},
+3:{t:"Marcador TEC C1 · Colegio Intelego",dir:"2026-11-18 · Marcador TEC C1 Intelego",file:"FINAL - Marcador TEC C1 Intelego.mp4",dur:"38 s",hl:"Marcadores",ad:"C",rev:"Si el Colegio Intelego tiene página, etiquétalo.",cap:`Instalación en el Colegio Intelego, Santiago Sacatepéquez. 🏀
+
+Marcador TEC C1, multideporte: voleibol, baloncesto, futsal y fútbol 7. Dígitos principales de 30 cm y secundarios de 25 cm, cuenta hasta 199 puntos e incluye indicador de bonus y de posesión.
+
+¿Preparando tu cancha para el ciclo 2027? Escríbenos y te ayudamos a elegir el modelo ideal.
+${TEL}
+
+#MarcadoresDeportivos #Colegios #Baloncesto #Voleibol #TecnoMovil`},
+4:{t:"Sistema de control · La Laguna",dir:"2026-11-19 · Marcador La Laguna control",file:"FINAL - Sistema de control La Laguna.mp4",dur:"58 s",hl:"Marcadores",ad:null,cap:`Así se controla un marcador Tecno Móvil. 📲
+
+Desde el menú principal eliges modo fútbol, futsal o control de brillo. Sumas goles, restableces el marcador, configuras los periodos, agregas minutos y usas cronómetros. También ajustas el brillo y guardas tus ajustes.
+
+Fácil de operar desde la mesa de control.
+${TEL}
+
+#MarcadoresDeportivos #Futsal #Futbol #TecnoMovil #Guatemala`}
+};
+const STO={1:["Cotiza",4,"01 - Cotiza"],2:["Nosotros",6,"02 - Nosotros"],3:["Marcadores",8,"03 - Marcadores"],4:["Gasolineras",8,"04 - Gasolineras"],5:["Pantallas",7,"05 - Pantallas"],6:["Relojes",7,"06 - Relojes"],7:["Turnos",6,"07 - Turnos"],8:["Seguridad",5,"08 - Seguridad"],9:["Semáforos",6,"09 - Semaforos"],10:["Proyectos",6,"10 - Proyectos"]};
+
+const pad=n=>String(n).padStart(2,'0');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const IND={
+"02.1": {
+"t": "Marcador de básquetbol",
+"hl": "Marcadores",
+"cap": "Así se ve uno de nuestros marcadores de básquetbol encendido: tiempo, puntos, faltas, bonus y periodo, con dígitos de alto brillo que se leen desde cualquier punto de la cancha. 🏀\n\nLo fabricamos en Guatemala y se opera con control remoto inalámbrico, sin cables en la cancha.\n\nCotiza el tuyo: Tel. 3231 7218 | tecnomovilgt.com\n\n#MarcadoresDeportivos #Basquetbol #TecnoMovil #TecnologiaLED #Guatemala",
+"adOk": true
+},
+"02.2": {
+"t": "Marcador para tu cancha",
+"hl": "Marcadores",
+"cap": "Un marcador profesional le da otro nivel a cada partido, a cada torneo y a cada liga. 🏆\n\nDiseñamos el tablero según tu deporte y tu espacio: tamaño, colores de los dígitos y la información que necesitas mostrar. Nosotros lo fabricamos, lo instalamos y te enseñamos a usarlo.\n\nPide tu cotización: Tel. 3231 7218 | tecnomovilgt.com\n\n#MarcadoresDeportivos #Deportes #TecnoMovil #HechoEnGuatemala #Guatemala",
+"adOk": false
+},
+"02.3": {
+"t": "Marcador al aire libre",
+"hl": "Marcadores",
+"cap": "Este marcador quedó instalado en una cancha al aire libre, con gabinete preparado para el clima y dígitos de alto brillo que se leen incluso a pleno sol. ☀️\n\nMuestra tiempo, puntos, periodo, faltas y bonus para ambos equipos.\n\n¿Tu cancha es al aire libre? También tenemos la solución: Tel. 3231 7218 | tecnomovilgt.com\n\n#MarcadoresDeportivos #CanchasDeportivas #TecnoMovil #TecnologiaLED #Guatemala",
+"adOk": false
+},
+"03.1": {
+"t": "Marcador en Santiago Atitlán",
+"hl": "Proyectos",
+"cap": "Otro proyecto que nos llena de orgullo: el marcador de esta cancha en Santiago Atitlán, Sololá. 📍\n\nLo fabricamos en nuestro taller y lo instalamos en sitio. Ahora cada partido se juega con el tiempo, los puntos y las faltas a la vista de jugadores y aficionados.\n\nLlevamos nuestros marcadores a todo el país: Tel. 3231 7218 | tecnomovilgt.com\n\n#SantiagoAtitlan #Solola #MarcadoresDeportivos #TecnoMovil #Guatemala",
+"adOk": false,
+"rev": "Si el cliente de Santiago Atitlán tiene página, etiquétalo."
+},
+"04.1": {
+"t": "Precios LED rojo y verde",
+"hl": "Gasolineras",
+"cap": "Los precios de tu gasolinera deben leerse desde lejos, a cualquier hora. ⛽\n\nFabricamos módulos de precios LED en rojo, verde, blanco o ámbar, con dígitos de 25, 30 y 40 cm. Cambiar un precio es rápido y sencillo, sin bajar ni cambiar números a mano.\n\nCotiza para tu estación de servicio: Tel. 3231 7218 | tecnomovilgt.com\n\n#Gasolineras #RotulosLED #PreciosLED #TecnoMovil #Guatemala",
+"adOk": true
+},
+"04.2": {
+"t": "Rótulo de precios en carretera",
+"hl": "Gasolineras",
+"cap": "Un rótulo de precios visible atrae clientes antes de que lleguen a la bomba. 🛣️\n\nEste es uno de los rótulos que instalamos en carretera: dígitos grandes, alto brillo y lectura clara a distancia, de día y de noche.\n\nDiseñamos, fabricamos, instalamos y damos mantenimiento: Tel. 3231 7218 | tecnomovilgt.com\n\n#Gasolineras #EstacionesDeServicio #RotulosLED #TecnoMovil #Guatemala",
+"adOk": false
+},
+"04.3": {
+"t": "Gasolinera de noche",
+"hl": "Gasolineras",
+"cap": "De noche es cuando un rótulo LED marca la diferencia. 🌙\n\nLos dígitos de alto brillo hacen que tus precios se vean desde lejos y que tu estación destaque en la carretera. Trabajamos con rótulos nuevos y también modernizamos rótulos existentes.\n\nPide tu cotización: Tel. 3231 7218 | tecnomovilgt.com\n\n#Gasolineras #RotulosLED #Iluminacion #TecnoMovil #Guatemala",
+"adOk": false
+},
+"06.1": {
+"t": "Prueba de dígitos en taller",
+"hl": "Nosotros",
+"cap": "Antes de que un rótulo salga de nuestro taller, lo encendemos y probamos cada segmento de cada dígito. ✅\n\nAsí nos aseguramos de que llegue a tu negocio funcionando perfectamente desde el primer día.\n\nFabricación local, calidad que se ve: Tel. 3231 7218 | tecnomovilgt.com\n\n#HechoEnGuatemala #FabricacionLocal #TecnologiaLED #TecnoMovil #Guatemala",
+"adOk": false
+},
+"06.2": {
+"t": "Nuestro taller",
+"hl": "Nosotros",
+"cap": "Este es nuestro taller, donde diseñamos, ensamblamos y probamos cada proyecto. 🛠️\n\nFabricar en Guatemala nos permite hacer productos a la medida, entregar más rápido y darte soporte directo cuando lo necesites.\n\nConoce lo que podemos hacer por tu negocio: Tel. 3231 7218 | tecnomovilgt.com\n\n#HechoEnGuatemala #TallerLED #FabricacionLocal #TecnoMovil #Guatemala",
+"adOk": false
+},
+"06.3": {
+"t": "Electrónica propia",
+"hl": "Nosotros",
+"cap": "Detrás de cada pantalla y rótulo hay circuitos que diseñamos y ensamblamos nosotros mismos. 🔌\n\nConocer nuestra electrónica a fondo nos permite fabricar a la medida, reparar rápido y garantizar cada producto que entregamos.\n\nTel. 3231 7218 | tecnomovilgt.com\n\n#Electronica #HechoEnGuatemala #TecnologiaLED #TecnoMovil #Guatemala",
+"adOk": false
+},
+"07.1": {
+"t": "Indicador de módulo",
+"hl": "Turnos",
+"cap": "Un sistema de turnos ordena la atención desde el primer minuto. 🎫\n\nLos indicadores LED muestran el número de cada módulo o ventanilla, para que tus clientes sepan exactamente a dónde dirigirse cuando los llaman.\n\nIdeal para clínicas, bancos, municipalidades y oficinas de servicio: Tel. 3231 7218 | tecnomovilgt.com\n\n#SistemaDeTurnos #AtencionAlCliente #TecnoMovil #TecnologiaLED #Guatemala",
+"adOk": true
+},
+"07.2": {
+"t": "Pantalla de turnos",
+"hl": "Turnos",
+"cap": "Menos filas, menos confusión y una mejor experiencia para tus clientes. ✅\n\nFabricamos pantallas de turnos en el tamaño y color que necesites, y tu personal llama al siguiente turno desde su puesto con un panel táctil.\n\nCotiza el sistema para tu negocio: Tel. 3231 7218 | tecnomovilgt.com\n\n#SistemaDeTurnos #Clinicas #TecnoMovil #HechoEnGuatemala #Guatemala",
+"adOk": false
+},
+"08.1": {
+"t": "Tablero de seguridad",
+"hl": "Seguridad",
+"cap": "Un tablero de días sin accidentes mantiene la seguridad presente en cada turno. 🦺\n\nLo fabricamos a la medida de tu planta: días sin accidentes, récord, fecha del último incidente y los datos que tu empresa necesite mostrar. Se actualiza solo y también se puede ajustar con teclado.\n\nCotiza para tu planta: Tel. 3231 7218 | tecnomovilgt.com\n\n#SeguridadIndustrial #DiasSinAccidentes #TecnoMovil #TecnologiaLED #Guatemala",
+"adOk": false
+},
+"11.1": {
+"t": "Tótem LED",
+"hl": "Pantallas",
+"cap": "Un tótem LED full color atrae miradas en recepciones, tiendas, centros comerciales y eventos. 📺\n\nMuestra videos, promociones e imágenes con colores intensos, y el contenido se cambia fácilmente cuando lo necesites.\n\nPide información: Tel. 3231 7218 | tecnomovilgt.com\n\n#PantallasLED #TotemLED #PublicidadDigital #TecnoMovil #Guatemala",
+"adOk": true
+},
+"11.2": {
+"t": "Pantallas en exhibición",
+"hl": "Pantallas",
+"cap": "En una feria, el stand que se ve primero es el que recibe más visitas. ✨\n\nNuestras pantallas LED full color muestran tus videos y promociones con brillo y color que destacan incluso en espacios muy iluminados.\n\nCotiza para tu próximo evento: Tel. 3231 7218 | tecnomovilgt.com\n\n#PantallasLED #Ferias #Eventos #TecnoMovil #Guatemala",
+"adOk": false
+},
+"11.3": {
+"t": "Pantalla para eventos",
+"hl": "Pantallas",
+"cap": "En un escenario, la pantalla es parte del espectáculo. 🎤\n\nInstalamos pantallas LED full color para conciertos, presentaciones y eventos, con imagen nítida para que todo el público vea lo que pasa en la tarima.\n\nEscríbenos y cuéntanos tu evento: Tel. 3231 7218 | tecnomovilgt.com\n\n#PantallasLED #Eventos #Conciertos #TecnoMovil #Guatemala",
+"adOk": false
+},
+"13.1": {
+"t": "Reloj LED blanco",
+"hl": "Relojes",
+"cap": "Un reloj LED visible ayuda a tu equipo a cumplir horarios y a tus clientes a orientarse. ⏰\n\nLos fabricamos en blanco, rojo, verde o ámbar, en el tamaño que necesites, y también pueden mostrar temperatura.\n\nCotiza el tuyo: Tel. 3231 7218 | tecnomovilgt.com\n\n#RelojesLED #Oficinas #TecnoMovil #TecnologiaLED #Guatemala",
+"adOk": false
+},
+"13.2": {
+"t": "Reloj LED rojo",
+"hl": "Relojes",
+"cap": "En bodegas, plantas y talleres, la hora tiene que verse desde lejos. ⏰\n\nNuestros relojes LED usan dígitos de alto brillo que se leen a distancia y funcionan todo el día sin perder precisión.\n\nPide información: Tel. 3231 7218 | tecnomovilgt.com\n\n#RelojesLED #Industria #TecnoMovil #HechoEnGuatemala #Guatemala",
+"adOk": false
+},
+"13.3": {
+"t": "Reloj LED verde",
+"hl": "Relojes",
+"cap": "Además de la hora, nuestros relojes LED pueden mostrar la temperatura del ambiente. 🌡️\n\nSon ideales para recepciones, oficinas, comercios y espacios públicos. Tú eliges el color y el tamaño de los dígitos.\n\nTel. 3231 7218 | tecnomovilgt.com\n\n#RelojesLED #Temperatura #TecnoMovil #TecnologiaLED #Guatemala",
+"adOk": false
+},
+"16.1": {
+"t": "Pantalla de mensajes multicolor",
+"hl": "Pantallas",
+"cap": "Una pantalla de mensajes es la forma más sencilla de comunicar promociones, avisos y bienvenidas. 💡\n\nLas fabricamos en una o varias líneas, en el tamaño y los colores que necesites, y cambias el texto cuando quieras.\n\nCotiza la tuya: Tel. 3231 7218 | tecnomovilgt.com\n\n#PantallasLED #Publicidad #Negocios #TecnoMovil #Guatemala",
+"adOk": true
+},
+"16.2": {
+"t": "Pantalla de mensajes verde",
+"hl": "Pantallas",
+"cap": "Hoy una promoción, mañana un aviso importante: con una pantalla de mensajes LED tú decides qué comunicar. 💬\n\nEl texto se cambia fácilmente, incluso con control remoto, y la pantalla se puede colocar en mostradores, entradas o vitrinas.\n\nPide tu cotización: Tel. 3231 7218 | tecnomovilgt.com\n\n#PantallasLED #Comercios #Publicidad #TecnoMovil #Guatemala",
+"adOk": false
+},
+"16.3": {
+"t": "Pantalla de mensajes exterior",
+"hl": "Pantallas",
+"cap": "Nuestras pantallas de mensajes también funcionan al aire libre, con brillo suficiente para leerse bajo el sol. ☀️\n\nSon ideales para fachadas, entradas de negocios, iglesias y espacios públicos.\n\nTel. 3231 7218 | tecnomovilgt.com\n\n#PantallasLED #Exteriores #Publicidad #TecnoMovil #Guatemala",
+"adOk": false
+},
+"17.1": {
+"t": "Instalación en gimnasio",
+"hl": "Marcadores",
+"cap": "Instalar un marcador en un gimnasio requiere altura, estructura y experiencia. 🏀\n\nNuestro equipo se encarga de todo: fabricación, montaje, conexión y pruebas, para que tu marcador quede listo para el primer partido.\n\nTel. 3231 7218 | tecnomovilgt.com\n\n#Gimnasios #MarcadoresDeportivos #Instalacion #TecnoMovil #Guatemala",
+"adOk": false
+},
+"17.2": {
+"t": "Marcador de futsal",
+"hl": "Marcadores",
+"cap": "Así queda un marcador de futsal recién encendido: tiempo, periodo y goles de ambos equipos. ⚽\n\nLo diseñamos para que se lea desde cualquier lugar de la cancha y se opere de forma sencilla con control remoto.\n\nCotiza el de tu cancha: Tel. 3231 7218 | tecnomovilgt.com\n\n#Futsal #MarcadoresDeportivos #TecnoMovil #TecnologiaLED #Guatemala",
+"adOk": false
+},
+"18.1": {
+"t": "Semáforo peatonal",
+"hl": "Semáforos",
+"cap": "Un semáforo peatonal visible protege a quienes cruzan la calle. 🚶\n\nFabricamos semáforos LED vehiculares y peatonales, con programación de tiempos a la medida de cada cruce.\n\nIdeal para municipalidades, colegios y parqueos: Tel. 3231 7218 | tecnomovilgt.com\n\n#SemaforosLED #SeguridadVial #Municipalidades #TecnoMovil #Guatemala",
+"adOk": false
+},
+"18.2": {
+"t": "Semáforo LED verde",
+"hl": "Semáforos",
+"cap": "Los semáforos LED se ven mejor, consumen menos energía y duran mucho más que los focos tradicionales. 🚦\n\nLos fabricamos y programamos a la medida, para calles, parqueos, garitas y accesos de empresas.\n\nTel. 3231 7218 | tecnomovilgt.com\n\n#SemaforosLED #SeguridadVial #TecnologiaLED #TecnoMovil #Guatemala",
+"adOk": false
+},
+"20.1": {
+"t": "Marcador de softbol",
+"hl": "Marcadores",
+"cap": "Nuestros marcadores para softbol y béisbol muestran ball, strike, out, inning, hit, error y carreras de ambos equipos. 🥎\n\nEste quedó instalado en un campo de softbol, listo para la temporada.\n\nCotiza el de tu campo: Tel. 3231 7218 | tecnomovilgt.com\n\n#Softbol #Beisbol #MarcadoresDeportivos #TecnoMovil #Guatemala",
+"adOk": false
+},
+"21.1": {
+"t": "Contador LED blanco",
+"hl": "Relojes",
+"cap": "Un contador LED muestra en tiempo real lo que necesitas medir: piezas producidas, visitantes, días o metas. 🔢\n\nLo fabricamos en el tamaño y color que necesites, para interiores o exteriores.\n\nPide información: Tel. 3231 7218 | tecnomovilgt.com\n\n#ContadoresLED #Produccion #TecnoMovil #TecnologiaLED #Guatemala",
+"adOk": false
+},
+"21.2": {
+"t": "Contador LED para exterior",
+"hl": "Relojes",
+"cap": "Cuando el número tiene que verse desde lejos, los dígitos grandes de alto brillo hacen la diferencia. 🔢\n\nNuestros contadores LED funcionan en interiores y exteriores, y se adaptan a lo que tu empresa necesite medir.\n\nTel. 3231 7218 | tecnomovilgt.com\n\n#ContadoresLED #Industria #HechoEnGuatemala #TecnoMovil #Guatemala",
+"adOk": false
+},
+"22.1": {
+"t": "Mantenimiento en sitio",
+"hl": "Nosotros",
+"cap": "Nuestro equipo técnico llega hasta tu negocio para revisar, reparar y dar mantenimiento a tus rótulos y pantallas LED. 🔧\n\nHacemos el diagnóstico en sitio, cambiamos lo necesario y probamos todo antes de entregarlo.\n\nAgenda tu visita: Tel. 3231 7218 | tecnomovilgt.com\n\n#Mantenimiento #RotulosLED #ServicioTecnico #TecnoMovil #Guatemala",
+"adOk": false
+},
+"23.1": {
+"t": "Rótulo luminoso a la medida",
+"hl": "Pantallas",
+"cap": "Cada negocio es diferente, y su rótulo también debería serlo. 💡\n\nDiseñamos y fabricamos rótulos luminosos a la medida: formas, colores y tamaños pensados para que tu marca destaque.\n\nCuéntanos tu idea: Tel. 3231 7218 | tecnomovilgt.com\n\n#RotulosLED #RotulosLuminosos #Publicidad #TecnoMovil #Guatemala",
+"adOk": false
+},
+"23.2": {
+"t": "Rótulo LED azul",
+"hl": "Pantallas",
+"cap": "Un rótulo LED bien diseñado comunica tu mensaje de día y de noche. 🔵\n\nLo fabricamos con la forma, el color y el tamaño que tu marca necesita, para fachadas, vitrinas, eventos y puntos de venta.\n\nTel. 3231 7218 | tecnomovilgt.com\n\n#RotulosLED #Branding #Publicidad #TecnoMovil #Guatemala",
+"adOk": false
+},
+"26.1": {
+"t": "Cronómetro LED",
+"hl": "Relojes",
+"cap": "Nuestros cronómetros LED tienen dígitos grandes y de alto brillo que atletas, jueces y público pueden ver con claridad. ⏱️\n\nSe usan en competencias deportivas, procesos industriales, gimnasios y eventos.\n\nCotiza el tuyo: Tel. 3231 7218 | tecnomovilgt.com\n\n#CronometrosLED #Deportes #TecnoMovil #TecnologiaLED #Guatemala",
+"adOk": false
+},
+"26.2": {
+"t": "Cronómetro doble",
+"hl": "Relojes",
+"cap": "¿Necesitas medir dos tiempos a la vez? Fabricamos cronómetros dobles y configuraciones especiales según tu actividad. ⏱️\n\nLos probamos en nuestro taller antes de entregarlos, para que funcionen perfecto desde el primer día.\n\nTel. 3231 7218 | tecnomovilgt.com\n\n#CronometrosLED #HechoEnGuatemala #TecnoMovil #TecnologiaLED #Guatemala",
+"adOk": false
+},
+"29.1": {
+"t": "Lámpara LED de alta potencia",
+"hl": null,
+"cap": "Lámparas LED con cuerpo de aluminio y LEDs de alta eficiencia, ideales para exteriores, pasillos y estaciones de servicio. 💡\n\nTe asesoramos para elegir la potencia adecuada para tu espacio.\n\nTel. 3231 7218 | tecnomovilgt.com\n\n#IluminacionLED #Lamparas #Exteriores #TecnoMovil #Guatemala",
+"adOk": false,
+"rev": "Solo si todavía venden iluminación. Si no, sáltala."
+},
+"30": {
+"t": "Síguenos en Instagram",
+"hl": null,
+"cap": "Ahora también estamos en Instagram. 📲\n\nSíguenos como @tecnomovilguatemala para ver nuestros proyectos, instalaciones y novedades: marcadores deportivos, rótulos de precios, pantallas LED, sistemas de turnos y mucho más.\n\nDale clic aquí para ir a nuestro Instagram:\nhttps://www.instagram.com/tecnomovilguatemala/\n\n#TecnoMovil #Instagram #TecnologiaLED #HechoEnGuatemala #Guatemala",
+"adOk": false,
+"rev": "Publícala SOLO en Facebook: en Instagram los enlaces no se pueden tocar. Opcional: sube «Historia (opcional).jpg» como historia de Facebook o estado de WhatsApp, con el sticker de «Enlace» (https://www.instagram.com/tecnomovilguatemala/) debajo de la tarjeta «Toca el enlace».",
+"fb": true
 }
-
-// Distancia con signo a un rectángulo redondeado (negativa = dentro)
-const sdfRR = (px, py, cx, cy, a, b, r) => { const qx = Math.abs(px - cx) - (a - r), qy = Math.abs(py - cy) - (b - r); return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r; };
-
-// Centra los anillos en los huecos del 8 a partir de los LED, dejando "tol" mm libres hasta el borde de cada LED
-function autoCenters(p, tol) {
-  const leds = parsePts(p.leds), {W, H} = p, rL = p.ledD / 2;
-  const gap = arr => { arr.sort((a, b) => a - b); let best = [0, 0, -1]; for (let i = 1; i < arr.length; i++) if (arr[i] - arr[i - 1] > best[2]) best = [arr[i - 1], arr[i], arr[i] - arr[i - 1]]; return best; };
-  const mid = leds.filter(([x]) => x > W * .3 && x < W * .7).map(l => l[1]);
-  const [ya, yb] = gap(mid.filter(y => y < H * .6)), [yc, yd] = gap(mid.filter(y => y > H * .4));
-  const xr = (y0, y1) => gap(leds.filter(([, y]) => y > y0 + 10 && y < y1 - 10).map(l => l[0]));
-  const [xa, xb] = xr(ya, yb), [xc, xd] = xr(yc, yd);
-  if (!(yb > ya + 30 && yd > yc + 30 && xb > xa + 30 && xd > xc + 30)) return null;
-  const r1 = v => Math.round(v * 10) / 10;
-  const o = {cx: r1(((xa + xb) / 2 + (xc + xd) / 2) / 2), cyU: r1((ya + yb) / 2), cyL: r1((yc + yd) / 2),
-    cw: r1(Math.min(xb - xa, xd - xc) - 2 * rL - 2 * tol), chh: r1(Math.min(yb - ya, yd - yc) - 2 * rL - 2 * tol)};
-  if (o.cw < 20 || o.chh < 20) return null;
-  for (o.cr = Math.min(p.cr, o.cw / 2, o.chh / 2); o.cr < Math.min(o.cw, o.chh) / 2; o.cr++) {
-    const c = Math.min(...leds.flatMap(([x, y]) => [sdfRR(x, y, o.cx, o.cyU, o.cw / 2, o.chh / 2, o.cr), sdfRR(x, y, o.cx, o.cyL, o.cw / 2, o.chh / 2, o.cr)])) - rL;
-    if (c >= tol - .5) break;
-  }
-  return o;
-}
-
-function buildProtector(w, p) {
-  const {Manifold: M, CrossSection: CS} = w;
-  const T = []; const k = o => (T.push(o), o);
-  const {W, H} = p, Y = y => H - y, warn = [], rL = p.ledD / 2;
-  const leds = parsePts(p.leds), holes = parsePts(p.holes);
-  const rect = (x0, y0, x1, y1) => {
-    const xa = Math.min(x0, x1), xb = Math.max(x0, x1), ya = Math.min(Y(y0), Y(y1)), yb = Math.max(Y(y0), Y(y1));
-    if (xb - xa < 0.05 || yb - ya < 0.05) return null;
-    return k(k(CS.square([xb - xa, yb - ya])).translate([xa, ya]));
-  };
-  const circ = (x, y, r, n = 48) => k(k(CS.circle(r, n)).translate([x, Y(y)]));
-  const bar = (x0, y0, x1, y1, wd) => k(CS.hull([circ(x0, y0, wd / 2, 24), circ(x1, y1, wd / 2, 24)]));
-  const rrect = (x0, y0, x1, y1, r) => { r = Math.max(.2, Math.min(r, (x1 - x0) / 2 - .01, (y1 - y0) / 2 - .01)); return k(CS.hull([circ(x0 + r, y0 + r, r), circ(x1 - r, y0 + r, r), circ(x0 + r, y1 - r, r), circ(x1 - r, y1 - r, r)])); };
-  const poly = pts => { const q = pts.map(([x, y]) => [x, Y(y)]); let a = 0; for (let i = 0; i < q.length; i++) { const [x1, y1] = q[i], [x2, y2] = q[(i + 1) % q.length]; a += x1 * y2 - x2 * y1; } return k(CS.ofPolygons([a < 0 ? q.reverse() : q])); };
-  const U = (...a) => { const v = a.flat().filter(Boolean); return v.length ? k(CS.union(v)) : null; };
-  const polysYd = cs => cs ? cs.toPolygons().map(P => P.map(([x, y]) => [x, H - y])) : [];
-  const hr = (p.hd + 2 * p.tolH) / 2, useHoles = p.mount === 'holes' || p.mount === 'both', useL = p.mount === 'L' || p.mount === 'both';
-  const cuts = [], used = [];
-  const screw = (x, y, zTop, zFloor, zBot) => { const yy = Y(y);
-    cuts.push(k(k(M.cylinder(zTop - zBot + 2, hr, hr, 32)).translate([x, yy, zBot - 1])));
-    if (p.hbd > 2 * hr && zFloor < zTop) { const dz = p.hbd / 2 - hr;
-      cuts.push(k(k(M.cylinder(dz + .01, hr, p.hbd / 2, 40)).translate([x, yy, zFloor])));
-      cuts.push(k(k(M.cylinder(zTop - zFloor + 1, p.hbd / 2, p.hbd / 2, 40)).translate([x, yy, zFloor + dz]))); } };
-
-  // ---------- 1. Orilla: por fuera de la placa, solo depende del borde ----------
-  const g = p.gap, t = p.t;
-  const ring2D = k(rrect(-g - t, -g - t, W + g + t, H + g + t, p.rr).subtract(rect(-g, -g, W + g, H + g)));
-  let rim = k(k(ring2D.extrude(p.h + p.drop)).translate([0, 0, -p.drop]));
-  const tris = [], cornerInfo = [];
-  for (const [cx, cy, sx, sy] of [[0, 0, 1, 1], [W, 0, -1, 1], [0, H, 1, -1], [W, H, -1, -1]]) {
-    let s = p.cc, hole = null;
-    if (useHoles) {
-      const cand = holes.map(h => [h, Math.abs(h[0] - cx) + Math.abs(h[1] - cy)]).filter(([, d]) => d <= 45).sort((a, b) => a[1] - b[1])[0];
-      if (cand) { hole = cand[0]; s = Math.max(s, cand[1] + Math.SQRT2 * (Math.max(p.hbd / 2, hr) + 1.5)); }
-    }
-    if (s > .5) tris.push(poly([[cx - sx * g, cy - sy * g], [cx + sx * s, cy - sy * g], [cx - sx * g, cy + sy * s]]));
-    cornerInfo.push({hole, s});
-    if (hole) { screw(hole[0], hole[1], p.h, Math.min(p.hfl, p.h - 3), 0); used.push([...hole, 'esquina']); }
-  }
-  const tri2D = U(tris);
-  if (tri2D) rim = k(rim.add(k(tri2D.extrude(p.h))));
-  if (useHoles && cornerInfo.some(c => !c.hole)) warn.push(`${cornerInfo.filter(c => !c.hole).length} esquina(s) sin agujero de la placa a su alcance${useL ? '' : '; usa también escuadras en L o pégala con silicón'}.`);
-
-  // Escuadras en L hacia afuera, atornilladas a la lámina (refuerzo a 45° para imprimir sin soportes)
-  const brackets = [], addRim = [];
-  if (useL) {
-    const z0 = -p.drop + p.ft, away = y => Math.abs(y - H / 2) < p.Lw / 2 + 8 ? H / 2 + Math.sign(y - H / 2 || 1) * (p.Lw / 2 + 8) : y;
-    const sides = [[p.nT, [0, -1], i => [W * (i + 1) / (p.nT + 1), -g - t]], [p.nB, [0, 1], i => [W * (i + 1) / (p.nB + 1), H + g + t]],
-      [p.nL, [-1, 0], i => [-g - t, away(H * (i + 1) / (p.nL + 1))]], [p.nR, [1, 0], i => [W + g + t, away(H * (i + 1) / (p.nR + 1))]]];
-    for (const [n, d, pos] of sides) for (let i = 0; i < n; i++) {
-      const [px, py] = pos(i), o = [d[0], -d[1]], tv = [Math.abs(d[1]), Math.abs(d[0])], P = [px, Y(py)], hw = p.Lw / 2, b0 = -Math.min(1.5, t - .5);
-      const pt = (a, b, z) => [P[0] + tv[0] * a + o[0] * b, P[1] + tv[1] * a + o[1] * b, z];
-      addRim.push(k(M.hull([-hw, hw].flatMap(a => [b0, p.Lf].flatMap(b => [-p.drop, z0].map(z => pt(a, b, z)))))));
-      addRim.push(k(k(M.hull([-hw, hw].flatMap(a => [pt(a, b0, z0), pt(a, p.Lf, z0), pt(a, b0, z0 + p.Lf - b0)]))).trimByPlane([0, 0, -1], -p.h)));
-      const hb = Math.max(p.Lf - Math.max(p.hbd / 2 + 1, 5.5), 3), c = pt(0, hb, 0);
-      cuts.push(k(k(M.cylinder(p.h + p.drop + 2, p.hd / 2 + .25, p.hd / 2 + .25, 32)).translate([c[0], c[1], -p.drop - 1])));
-      cuts.push(k(k(M.cylinder(p.h + 2, p.hbd / 2, p.hbd / 2, 40)).translate([c[0], c[1], z0])));
-      const c1 = pt(-hw, 0, 0), c2 = pt(hw, p.Lf, 0);
-      brackets.push({r: [Math.min(c1[0], c2[0]), H - Math.max(c1[1], c2[1]), Math.max(c1[0], c2[0]), H - Math.min(c1[1], c2[1])], hole: [c[0], H - c[1]]});
-    }
-    if (addRim.length) rim = k(rim.add(k(M.union(addRim))));
-  }
-
-  // ---------- 2. Centros: anillos dentro de los huecos del 8 ----------
-  let cen = null, cen2D = null, spine = null; const rings = [];
-  if (p.cen) {
-    const parts = [];
-    for (const cy of [p.cyU, p.cyL]) {
-      const x0 = p.cx - p.cw / 2, x1 = p.cx + p.cw / 2, y0 = cy - p.chh / 2, y1 = cy + p.chh / 2;
-      const o = rrect(x0, y0, x1, y1, p.cr), inn = (p.cw > 2 * p.wr + 2 && p.chh > 2 * p.wr + 2) ? rrect(x0 + p.wr, y0 + p.wr, x1 - p.wr, y1 - p.wr, Math.max(.5, p.cr - p.wr)) : null;
-      parts.push(inn ? k(o.subtract(inn)) : o); rings.push({x0, y0, x1, y1});
-    }
-    const ch = p.cScrew ? holes.filter(([x, y]) => rings.some(R => x > R.x0 - 4 && x < R.x1 + 4 && y > R.y0 - 4 && y < R.y1 + 4)) : [];
-    for (const [x, y] of ch) {
-      const R = rings.find(R => x > R.x0 - 4 && x < R.x1 + 4 && y > R.y0 - 4 && y < R.y1 + 4), br = Math.max(p.hbd / 2, hr) + 1.6;
-      parts.push(circ(x, y, br));
-      const ds = [[y - R.y0, x, R.y0 + p.wr / 2], [R.y1 - y, x, R.y1 - p.wr / 2], [x - R.x0, R.x0 + p.wr / 2, y], [R.x1 - x, R.x1 - p.wr / 2, y]].sort((a, b) => a[0] - b[0])[0];
-      if (ds[0] > br - p.wr) parts.push(bar(x, y, ds[1], ds[2], p.wr));
-      screw(x, y, p.h, Math.min(p.hfl, p.h - 3), 0); used.push([x, y, 'centro']);
-    }
-    cen2D = U(parts);
-    cen = k(cen2D.extrude(p.h));
-    const zb = p.ledH + p.hc;
-    if (p.spine && rings.length === 2) {
-      if (zb > p.h - 2.5) warn.push(`El puente entre los centros no cabe: necesita al menos ${(zb + 2.5).toFixed(1)} mm de altura total.`);
-      else {
-        const tx = ch.length ? ch.reduce((s, h) => s + h[0], 0) / ch.length : p.cx, cols = [];
-        for (const x of leds.filter(([, y]) => y > rings[0].y1 && y < rings[1].y0).map(l => l[0]).sort((a, b) => a - b)) { const c = cols[cols.length - 1]; if (c && x - c[c.length - 1] < 3) c.push(x); else cols.push([x]); }
-        const mids = cols.map(c => c.reduce((a, b) => a + b) / c.length), gaps = mids.slice(1).map((m, i) => (m + mids[i]) / 2).filter(m => Math.abs(m - tx) < 15).sort((a, b) => Math.abs(a - tx) - Math.abs(b - tx));
-        const sx = gaps.length ? gaps[0] : tx, yA = rings[0].y1 - p.wr, yB = rings[1].y0 + p.wr;
-        spine = [sx - p.wr / 2, yA, sx + p.wr / 2, yB];
-        const sr = rect(...spine); if (sr) cen = k(cen.add(k(k(sr.extrude(p.h - zb)).translate([0, 0, zb]))));
-      }
-    }
-  }
-  if (cuts.length) { const C = k(M.union(cuts)); rim = k(rim.subtract(C)); if (cen) cen = k(cen.subtract(C)); }
-
-  // ---------- 3. Holguras contra los LED (con los datos aproximados) ----------
-  const fp = U(cen2D, tri2D), fpP = fp ? fp.toPolygons() : [];
-  const inP = (x, y) => { let c = false; for (const Q of fpP) for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) { const a = Q[i], b = Q[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
-  const dSeg = (px, py, a, b) => { const vx = b[0] - a[0], vy = b[1] - a[1], l = vx * vx + vy * vy || 1, u = Math.max(0, Math.min(1, ((px - a[0]) * vx + (py - a[1]) * vy) / l)); return Math.hypot(px - a[0] - u * vx, py - a[1] - u * vy); };
-  let clear = Infinity, worst = null;
-  for (const [x, y] of leds) {
-    let d = Infinity; const yy = Y(y);
-    for (const Q of fpP) for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) d = Math.min(d, dSeg(x, yy, Q[j], Q[i]));
-    d = (inP(x, yy) ? -d : d) - rL;
-    if (d < clear) { clear = d; worst = [x, y]; }
-  }
-  const edge = leds.length ? Math.min(...leds.map(([x, y]) => Math.min(x, y, W - x, H - y))) - rL + g : Infinity;
-  if (isFinite(clear) && clear < 6) warn.push(clear < 0 ? `Una pieza toca un LED cerca de (${worst[0]}, ${worst[1]}): achica los centros o revisa esa medida.` : `Holgura de solo ${clear.toFixed(1)} mm cerca del LED (${worst[0]}, ${worst[1]}); con medidas de ±3 mm conviene 6 mm o más.`);
-  if (p.h - p.ledH < 5) warn.push(`Solo quedan ${(p.h - p.ledH).toFixed(1)} mm entre el frente y la punta de los LED; para pelotazos se recomiendan 6 mm o más.`);
-  if (p.cScrew && p.cen && !used.some(u => u[2] === 'centro')) warn.push('Ningún agujero de la placa cae dentro de los centros: pégalos con cinta doble cara (VHB) o ajusta su posición.');
-
-  // ---------- 4. Piezas para imprimir (boca abajo: el frente sobre la cama) ----------
-  const fit = (a, b) => Math.max(a, b) <= p.bed && Math.min(a, b) <= p.bed;
-  const meshOf = m0 => { const m = k(m0.simplify(.01)), gm = m.getMesh(); return [Float32Array.from(gm.vertProperties.filter((_, i) => i % gm.numProp < 3)), Uint32Array.from(gm.triVerts)]; };
-  const toBed = m => { const f = k(m.mirror([0, 0, 1])), b = f.boundingBox(); return k(f.translate([-(b.min[0] + b.max[0]) / 2, -(b.min[1] + b.max[1]) / 2, -b.min[2]])); };
-  const rb = rim.boundingBox(), nRim = p.split === '1' ? 1 : p.split === '2' ? 2 : (fit(rb.max[0] - rb.min[0], rb.max[1] - rb.min[1]) ? 1 : 2);
-  const s = Math.SQRT1_2, Ys = Y(H / 2), zm = (rb.min[2] + rb.max[2]) / 2;
-  const list = nRim === 1 ? [['Orilla', 'rim', rim]] : [['Orilla superior', 'rim', k(rim.trimByPlane([0, s, -s], s * (Ys - zm)))], ['Orilla inferior', 'rim', k(rim.trimByPlane([0, -s, s], -s * (Ys - zm)))]];
-  if (cen) list.push(['Centros', 'cen', cen]);
-  const pieces = list.map(([name, role, m]) => {
-    const bb = m.boundingBox(), sx = bb.max[0] - bb.min[0], sy = bb.max[1] - bb.min[1];
-    if (!fit(sx, sy)) warn.push(`${name}: ${sx.toFixed(0)} × ${sy.toFixed(0)} mm no cabe en la cama de ${p.bed} mm.`);
-    const [pos, tri] = meshOf(m), [ppos, ptri] = meshOf(toBed(m));
-    return {name, role, pos, tri, ppos, ptri, size: [sx, sy, bb.max[2] - bb.min[2]], vol: m.volume(), area: m.surfaceArea(), ok: m.status() === 'NoError'};
-  });
-  const out = {pieces, nRim, leds, holes, used, brackets, spine, clear, edge, warn,
-    rim: polysYd(U(ring2D, tri2D)), cen: polysYd(cen2D), outer: [-g - t, -g - t, W + g + t, H + g + t]};
-  T.forEach(o => { try { o.delete(); } catch (_) {} });
-  return out;
-}
-const MV = '3.5.4', MCDN = `https://cdn.jsdelivr.net/npm/manifold-3d@${MV}/`;
-const $ = id => document.getElementById(id);
-const MATS = {petg: ['PETG', 1.27], asa: ['ASA', 1.07], pla: ['PLA', 1.24]};
-const withL = () => P.mount === 'L' || P.mount === 'both', withC = () => P.cen;
-const GROUPS = [
-  ['Placa', 'Lo único seguro es el borde; todo lo demás lleva holgura.', [
-    ['W', 'Ancho de la placa'], ['H', 'Alto de la placa'], ['ledH', 'Altura de los LED sobre la placa'],
-    ['leds', 'Posiciones de los LED (x, y), solo para la vista y las holguras', 'ta']]],
-  ['Orilla', 'Marco delgado que abraza la placa por fuera: no toca ni depende de los LED.', [
-    ['h', 'Altura sobre la placa'], ['t', 'Grosor de la orilla'], ['gap', 'Juego con el borde de la placa'],
-    ['drop', 'Placa + separación hasta la lámina'], ['cc', 'Chaflán en las esquinas'], ['rr', 'Redondeo exterior']]],
-  ['Centros', 'Anillos dentro de los dos huecos del 8.', [
-    ['cen', 'Poner los centros', 'b'], ['tolC', 'Holgura deseada hasta los LED', 0, withC, 'auto'],
-    ['cw', 'Ancho de los anillos', 0, withC], ['chh', 'Alto de los anillos', 0, withC], ['cx', 'Centro horizontal (desde la izquierda)', 0, withC],
-    ['cyU', 'Centro del hueco de arriba (desde arriba)', 0, withC], ['cyL', 'Centro del hueco de abajo (desde arriba)', 0, withC],
-    ['wr', 'Grosor del anillo', 0, withC], ['cr', 'Redondeo del anillo', 0, withC],
-    ['spine', 'Unir los dos centros con un puente fino', 'b', withC], ['hc', 'Holgura del puente sobre los LED', 0, withC]]],
-  ['Fijación', 'Las escuadras no dependen de ninguna medida dudosa: se taladran en la lámina al montar.', [
-    ['mount', 'Orilla', [['L', 'Escuadras en L a la lámina'], ['holes', 'Tornillos en las esquinas de la placa'], ['both', 'Las dos'], ['glue', 'Sin tornillos (silicón)']]],
-    ['cScrew', 'Atornillar los centros en sus agujeros', 'b', withC], ['holes', 'Agujeros de la placa (x, y)', 'ta'],
-    ['hd', 'Diámetro del tornillo'], ['tolH', 'Holgura extra en los agujeros'], ['hbd', 'Diámetro de cabeza o arandela'], ['hfl', 'Espesor bajo la cabeza'],
-    ['nT', 'Escuadras arriba', 'n', withL], ['nB', 'Escuadras abajo', 'n', withL], ['nL', 'Escuadras a la izquierda', 'n', withL], ['nR', 'Escuadras a la derecha', 'n', withL],
-    ['Lf', 'Largo del pie', 0, withL], ['Lw', 'Ancho de la escuadra', 0, withL], ['ft', 'Grosor del pie', 0, withL]]],
-  ['Impresión', 'Bambu Lab A1: cama de 256 × 256 mm.', [
-    ['bed', 'Tamaño de la cama'], ['split', 'Orilla en', [['auto', 'Automático'], ['1', 'Una pieza'], ['2', 'Dos piezas']]],
-    ['mat', 'Material', [['petg', 'PETG'], ['asa', 'ASA'], ['pla', 'PLA (solo interior)']]]]]
+};
+/* ---------- CAMPAÑA ---------- */
+const CAMP={name:'Tecno Móvil · Mensajes WhatsApp · Dic 2026',adset:'Guatemala 25+ · abierto',daily:55,from:'2026-12-10',to:'2026-12-22',days:13};
+const strip=c=>c.split('\n\n#')[0];
+const indPath=id=>`Descargas › Tecnomovil › Publicaciones › Publicación ${id} - ${IND[id].t} › Imagen 1.jpg`;
+const ADS6=[
+{n:1,name:'01 · Reel Rótulo Chuju Gas',kind:'video',src:{k:'R',id:1},path:'Documentos › Reels con Claude › Reels › 2026-11-18 · Rótulo Chuju Gas km 182 › FINAL - Rótulo Chuju Gas km 182.mp4',title:'Cotiza el rótulo de tu estación',pre:'Hola, vi el video del rótulo de precios y quiero cotizar uno para mi estación.',c:'#e4482b'},
+{n:2,name:'02 · Reel Marcador La Laguna',kind:'video',src:{k:'R',id:2},path:'Documentos › Reels con Claude › Reels › 2026-11-18 · Marcador La Laguna › FINAL - Marcador La Laguna.mp4',title:'Marcadores LED para tu cancha',pre:'Hola, vi el video del marcador de la cancha y quiero cotizar uno.',c:'#0b2a5c'},
+{n:3,name:'03 · Reel Marcador Colegio Intelego',kind:'video',src:{k:'R',id:3},path:'Documentos › Reels con Claude › Reels › 2026-11-18 · Marcador TEC C1 Intelego › FINAL - Marcador TEC C1 Intelego.mp4',title:'Marcador multideporte para tu colegio',pre:'Hola, vi el video del marcador del colegio y quiero cotizar uno.',c:'#2f7fd1'},
+{n:4,name:'04 · Imagen Gasolineras',kind:'imagen',src:{k:'P',id:5},path:'Descargas › Tecnomovil › Publicaciones › Publicación 05 - Anuncio – Gasolineras › Imagen 1.jpg',title:'Rótulos de precios LED',pre:'Hola, vi su anuncio de rótulos de precios y quiero cotizar.',c:'#e4482b'},
+{n:5,name:'05 · Imagen Marcadores',kind:'imagen',src:{k:'P',id:10},path:'Descargas › Tecnomovil › Publicaciones › Publicación 10 - Anuncio – Marcadores deportivos › Imagen 1.jpg',title:'Cotiza tu marcador deportivo',pre:'Hola, vi su anuncio de marcadores deportivos y quiero cotizar.',c:'#0b2a5c'},
+{n:6,name:'06 · Imagen Sistema de turnos',kind:'imagen',src:{k:'P',id:15},path:'Descargas › Tecnomovil › Publicaciones › Publicación 15 - Anuncio – Sistema de turnos › Imagen 1.jpg',title:'Sistema de turnos LED',pre:'Hola, vi su anuncio del sistema de turnos y quiero cotizar.',c:'#8a5cd6'},
+{n:7,name:'07 · Imagen Marcador de básquetbol',kind:'imagen',src:{k:'I',id:'02.1'},path:indPath('02.1'),title:'Marcador de básquetbol LED',pre:'Hola, vi su anuncio del marcador de básquetbol y quiero cotizar.',c:'#0b2a5c'},
+{n:8,name:'08 · Imagen Precios LED',kind:'imagen',src:{k:'I',id:'04.1'},path:indPath('04.1'),title:'Precios que se leen desde lejos',pre:'Hola, vi su anuncio de precios LED para gasolinera y quiero cotizar.',c:'#e4482b'},
+{n:9,name:'09 · Imagen Indicador de ventanilla',kind:'imagen',src:{k:'I',id:'07.1'},path:indPath('07.1'),title:'Turnos ordenados en tu oficina',pre:'Hola, vi su anuncio de indicadores para ventanillas y quiero cotizar.',c:'#8a5cd6'},
+{n:10,name:'10 · Imagen Tótem LED',kind:'imagen',src:{k:'I',id:'11.1'},path:indPath('11.1'),title:'Tótem LED full color',pre:'Hola, vi su anuncio del tótem LED y quiero información.',c:'#2f7fd1'},
+{n:11,name:'11 · Imagen Pantalla de mensajes',kind:'imagen',src:{k:'I',id:'16.1'},path:indPath('16.1'),title:'Pantallas de mensajes LED',pre:'Hola, vi su anuncio de pantallas de mensajes y quiero cotizar.',c:'#2f7fd1'}
 ];
-const PRESET0 = 'Dígito 12" · placa 19 × 32';
-const KEY = 'tm-protector-v3';
-const store = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (_) { return {}; } })();
-const saveStore = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (_) {} };
-store.saved = store.saved || {};
-let P = {...DEF, ...(store.cur || {})};
+ADS6.forEach(a=>{const o=a.src.k==='R'?REEL[a.src.id]:a.src.k==='I'?IND[a.src.id]:PUB[a.src.id];a.text=strip(o.cap)});
+const inCamp=(k,id)=>ADS6.find(a=>a.src.k===k&&a.src.id===id);
+const GREET='¡Hola! Gracias por escribir a Tecno Móvil. Cuéntanos qué producto te interesa y en qué lugar lo instalarías, y te preparamos tu cotización.';
+const WA_W='¡Hola! Gracias por escribir a Tecno Móvil. Cuéntanos qué producto te interesa y en qué lugar lo instalarías. Si puedes, mándanos una foto del espacio. Te respondemos en breve con tu cotización.';
+const WA_A='¡Gracias por escribir a Tecno Móvil! En este momento estamos fuera de horario (lunes a viernes de 8:00 a 17:00). Te respondemos en cuanto regresemos.';
+const WA_D='Para prepararte la cotización necesitamos:\n1. Qué producto buscas\n2. Medidas o distancia desde donde se debe leer\n3. Interior o exterior\n4. Colores y cantidad\n5. Departamento o ciudad de instalación';
+const COPY={camp:CAMP.name,adset:CAMP.adset,greet:GREET,wa_w:WA_W,wa_a:WA_A,wa_d:WA_D,q35:'55',gt:'Guatemala',age:'25'};
+ADS6.forEach(a=>{COPY['n'+a.n]=a.name;COPY['t'+a.n]=a.text;COPY['h'+a.n]=a.title;COPY['p'+a.n]=a.pre});
+const cb=(k,l='Copiar')=>`<button class="cbtn" data-copy="${k}" data-l="${l}">${l}</button>`;
 
-// ---- Formulario
-const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-const FIELDS = GROUPS.flatMap(g => g[2]);
-$('form').innerHTML = GROUPS.map(([t, sub, f]) => `<div class="box"><h2>${t}</h2><p class="sub">${sub}</p>${f.map(([k, l, ty, , extra]) => {
-  if (ty === 'ta') return `<div class="row ta" id="r-${k}"><label for="f-${k}">${l} · <span id="c-${k}"></span></label><textarea id="f-${k}" spellcheck="false"></textarea>
-    <div class="tools"><button class="btn" type="button" data-def="${k}">Volver a los del plano</button>${k === 'leds' ? '<label>Cargar CSV <input type="file" id="csv" accept=".csv,.txt"></label>' : ''}</div></div>`;
-  const ctl = ty === 'b' ? `<span class="chk"><input type="checkbox" id="f-${k}"></span>` :
-    Array.isArray(ty) ? `<select id="f-${k}">${ty.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select>` :
-    `<span class="num"><input id="f-${k}" type="number" inputmode="decimal" step="${ty === 'n' ? 1 : 0.5}" min="0"><i>${ty === 'n' ? 'uds' : 'mm'}</i></span>`;
-  const row = `<div class="row${Array.isArray(ty) ? ' sel' : ''}" id="r-${k}"><label for="f-${k}">${l}</label>${ctl}</div>`;
-  return extra === 'auto' ? `<div id="r-${k}w">${row}<div class="tools"><button class="btn" type="button" id="autoC">Centrar los anillos con esta holgura</button><span id="autoMsg"></span></div></div>` : row; }).join('')}</div>`).join('');
-const vis = () => FIELDS.forEach(([k, , , when, extra]) => { if (when) $(extra === 'auto' ? 'r-' + k + 'w' : 'r-' + k).hidden = !when(); });
-const counts = () => { $('c-leds').textContent = parsePts(P.leds).length + ' LED'; $('c-holes').textContent = parsePts(P.holes).length + ' agujeros'; };
-const fill = () => { FIELDS.forEach(([k, , ty]) => { const el = $('f-' + k); if (ty === 'b') el.checked = !!P[k]; else el.value = P[k]; }); vis(); counts(); };
-const readForm = () => FIELDS.forEach(([k, , ty]) => { const el = $('f-' + k);
-  if (ty === 'b') P[k] = el.checked; else if (ty === 'ta' || Array.isArray(ty)) P[k] = el.value;
-  else { const v = parseFloat(el.value); if (isFinite(v)) P[k] = ty === 'n' ? Math.max(0, Math.min(6, Math.round(v))) : v; } });
-const presetList = () => { $('preset').innerHTML = `<option value="">${esc(PRESET0)}</option>` + Object.keys(store.saved).map(n => `<option>${esc(n)}</option>`).join(''); };
-fill(); presetList();
-const commit = () => { store.cur = P; saveStore(); rebuild(); };
-let tm; const changed = () => { clearTimeout(tm); tm = setTimeout(() => { readForm(); vis(); counts(); commit(); }, 300); };
-$('form').addEventListener('input', changed);
-$('form').addEventListener('click', e => { const k = e.target.dataset && e.target.dataset.def; if (!k) return; P[k] = DEF[k]; $('f-' + k).value = DEF[k]; changed(); });
-$('autoC').addEventListener('click', () => { readForm(); const o = autoCenters(P, P.tolC);
-  if (!o) { $('autoMsg').textContent = 'No encontré los huecos del 8 en la lista de LED.'; return; }
-  Object.assign(P, o); fill(); $('autoMsg').textContent = `Anillos de ${o.cw} × ${o.chh} mm.`; commit(); });
-$('csv').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { $('f-leds').value = t; changed(); }); });
-$('preset').addEventListener('change', e => { P = {...DEF, ...(e.target.value ? store.saved[e.target.value] : {})}; fill(); commit(); });
-$('reset').addEventListener('click', () => { P = {...DEF}; $('preset').value = ''; fill(); commit(); });
-$('psave').addEventListener('click', () => { const n = $('pname').value.trim(); if (!n) { $('pname').focus(); return; }
-  store.saved[n] = {...P}; saveStore(); presetList(); $('preset').value = n; $('pname').value = ''; });
-
-// ---- Vistas
-let view = '3d';
-document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
-  view = b.dataset.v; document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
-  $('stage').dataset.v = view === 'plan' ? 'plan' : '3d';
-  $('o-exp').hidden = view !== '3d'; $('o-leds').hidden = view === 'bed'; $('o-photo').hidden = $('o-op').hidden = view !== 'plan';
-  $('hint').hidden = view === 'plan'; if (view !== 'plan') { showScene(); frame(); } }));
-let photo = null;
-$('photo').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { photo = r.result; drawPlan(); }; r.readAsDataURL(f); });
-$('photoOp').addEventListener('input', () => drawPlan());
-$('showLeds').addEventListener('change', () => { if (ledMesh) ledMesh.visible = $('showLeds').checked; drawPlan(); });
-$('explode').addEventListener('change', () => placePieces());
-$('col').addEventListener('change', () => { paint(); drawPlan(); });
-
-// ---- Motor 3D
-const THREE = await import('three');
-const {OrbitControls} = await import('three/addons/controls/OrbitControls.js');
-const cv = $('c3'), renderer = new THREE.WebGLRenderer({canvas: cv, antialias: true});
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, 1, 8000), ctl = new OrbitControls(cam, cv);
-ctl.enableDamping = true;
-scene.add(new THREE.HemisphereLight(0xffffff, 0x30323a, 1.5));
-const sun = new THREE.DirectionalLight(0xffffff, 2.6); sun.position.set(-300, 420, 600); scene.add(sun);
-const fill2 = new THREE.DirectionalLight(0xffe2cc, 0.9); fill2.position.set(400, -300, 300); scene.add(fill2);
-const gWall = new THREE.Group(), gBed = new THREE.Group(); scene.add(gWall, gBed); gBed.rotation.x = -Math.PI / 2;
-const matRim = new THREE.MeshStandardMaterial({roughness: .5, flatShading: true}), matCen = new THREE.MeshStandardMaterial({roughness: .5, flatShading: true});
-const paint = () => { const k = $('col').value === 'k'; matRim.color.set(k ? 0x2c2f35 : 0xff5a14); matCen.color.set(k ? 0x2c2f35 : 0xff8f45); };
-paint();
-let ledMesh = null, pieceMeshes = [], R = null;
-const ro = new ResizeObserver(() => { const r = $('stage').getBoundingClientRect(); renderer.setSize(r.width, r.height, false); cam.aspect = r.width / Math.max(1, r.height); cam.updateProjectionMatrix(); });
-ro.observe($('stage'));
-const geo = (pos, tri) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(tri, 1)); g.computeVertexNormals(); return g; };
-const clear = g => { while (g.children.length) { const c = g.children.pop(); c.geometry && c.geometry.dispose(); if (c.material && c.material !== matRim && c.material !== matCen) c.material.dispose(); } };
-function showScene() { gWall.visible = view === '3d'; gBed.visible = view === 'bed'; }
-let lastKey = '';
-function frame(force) {
-  const n = R ? R.pieces.length : 1, key = view + P.W + P.H + P.bed + n; if (!force && key === lastKey) return; lastKey = key;
-  if (view === 'bed') { const span = n * P.bed + (n - 1) * 40, cx = span / 2 - P.bed / 2, d = Math.max(span, P.bed * 1.6) * 1.3; ctl.target.set(cx, 0, 0); cam.position.set(cx, d * .9, d * .95); }
-  else { const d = Math.max(P.W, P.H) * 2.3; ctl.target.set(P.W / 2, P.H / 2, 0); cam.position.set(P.W / 2 + d * .32, P.H / 2 - d * .38, d * .86); }
-  ctl.update();
-}
-function placePieces() {
-  if (!R) return; const ex = $('explode').checked; let r = 0;
-  pieceMeshes.forEach((m, i) => { const pc = R.pieces[i]; m.position.set(0, 0, 0); if (!ex) return;
-    if (pc.role === 'cen') m.position.z = 30; else if (R.nRim === 2) m.position.y = r++ === 0 ? 14 : -14; });
-}
-function draw3D() {
-  clear(gWall); clear(gBed); pieceMeshes = [];
-  const panel = new THREE.Mesh(new THREE.BoxGeometry(P.W + 220, P.H + 220, 2), new THREE.MeshStandardMaterial({color: 0x0c0d10, roughness: .9}));
-  panel.position.set(P.W / 2, P.H / 2, -Math.max(P.drop, 1.6) - 1); gWall.add(panel);
-  const board = new THREE.Mesh(new THREE.BoxGeometry(P.W, P.H, 1.6), new THREE.MeshStandardMaterial({color: 0x17181c, roughness: .7}));
-  board.position.set(P.W / 2, P.H / 2, -.8); gWall.add(board);
-  const lh = Math.max(.5, P.ledH), lg = new THREE.CylinderGeometry(P.ledD / 2, P.ledD / 2, lh, 16); lg.rotateX(Math.PI / 2); lg.translate(0, 0, lh / 2);
-  ledMesh = new THREE.InstancedMesh(lg, new THREE.MeshStandardMaterial({color: 0x6dff94, emissive: 0x1fd85a, emissiveIntensity: .9, roughness: .4}), Math.max(1, R.leds.length));
-  const mtx = new THREE.Matrix4(); R.leds.forEach(([x, y], i) => ledMesh.setMatrixAt(i, mtx.makeTranslation(x, P.H - y, 0)));
-  ledMesh.count = R.leds.length; ledMesh.visible = $('showLeds').checked; gWall.add(ledMesh);
-  R.pieces.forEach(pc => { const m = new THREE.Mesh(geo(pc.pos, pc.tri), pc.role === 'cen' ? matCen : matRim); pieceMeshes.push(m); gWall.add(m); });
-  placePieces();
-  R.pieces.forEach((pc, i) => {
-    const x0 = i * (P.bed + 40);
-    const plate = new THREE.Mesh(new THREE.BoxGeometry(P.bed, P.bed, 3), new THREE.MeshStandardMaterial({color: 0x3a3d44, roughness: .8}));
-    plate.position.set(x0, 0, -1.5); gBed.add(plate);
-    const grid = new THREE.GridHelper(P.bed, 8, 0x5d616b, 0x4a4e57); grid.rotation.x = Math.PI / 2; grid.position.set(x0, 0, .05); gBed.add(grid);
-    const m = new THREE.Mesh(geo(pc.ppos, pc.ptri), pc.role === 'cen' ? matCen : matRim); m.position.x = x0; gBed.add(m); });
-  showScene();
-}
-(function loop() { requestAnimationFrame(loop); if (view !== 'plan') { ctl.update(); renderer.render(scene, cam); } })();
-
-// ---- Plano 2D
-function drawPlan() {
-  if (!R) return;
-  const {W, H} = P, f = v => (+v).toFixed(1), num = v => (Math.round(v * 10) / 10).toString(), k = $('col').value === 'k';
-  let [x0, y0, x1, y1] = R.outer; for (const b of R.brackets) { x0 = Math.min(x0, b.r[0]); y0 = Math.min(y0, b.r[1]); x1 = Math.max(x1, b.r[2]); y1 = Math.max(y1, b.r[3]); }
-  const pad = 26, path = ps => ps.map(Q => 'M' + Q.map(q => f(q[0]) + ' ' + f(q[1])).join('L') + 'Z').join('');
-  const fillC = k ? '#3a3d44' : '#ff5a14', fillC2 = k ? '#4a4e57' : '#ff8f45', line = k ? '#9aa0aa' : '#ffd2b5';
-  const dim = (ax, ay, bx, by, t, tx, ty, rot) => `<line x1="${f(ax)}" y1="${f(ay)}" x2="${f(bx)}" y2="${f(by)}" stroke="#9aa0aa" stroke-width=".6" marker-start="url(#ar)" marker-end="url(#ar)"/><text x="${f(tx)}" y="${f(ty)}" ${rot ? `transform="rotate(-90 ${f(tx)} ${f(ty)})"` : ''} class="t">${t}</text>`;
-  const ringLbl = cy => P.cen ? `<text x="${f(P.cx)}" y="${f(cy + 3)}" class="t w">${num(P.cw)} × ${num(P.chh)}</text>` : '';
-  const used = new Set(R.used.map(u => u[0] + ',' + u[1]));
-  $('plan').setAttribute('viewBox', `${f(x0 - pad)} ${f(y0 - pad)} ${f(x1 - x0 + 2 * pad)} ${f(y1 - y0 + 2 * pad)}`);
-  $('plan').innerHTML = `<defs><marker id="ar" viewBox="0 0 6 6" refX="3" refY="3" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L6 3L0 6z" fill="#9aa0aa"/></marker></defs>
-  <style>.t{font:500 7px Geist,sans-serif;fill:#d9dce2;text-anchor:middle}.w{fill:#8a8f99;font-size:6px}.h{fill:#fff;font-size:5.5px;text-anchor:start}.s{fill:#ffb98f;font-size:6px}</style>
-  <rect x="0" y="0" width="${W}" height="${H}" fill="#15161a"/>
-  ${photo ? `<image href="${esc(photo)}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none" opacity="${+$('photoOp').value}"/>` : ''}
-  ${$('showLeds').checked ? R.leds.map(([x, y]) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(P.ledD / 2)}" fill="#6dff94"/>`).join('') : ''}
-  <path d="${path(R.rim)}" fill="${fillC}" fill-rule="evenodd" stroke="${line}" stroke-width=".4"/>
-  ${R.brackets.map(b => `<rect x="${f(b.r[0])}" y="${f(b.r[1])}" width="${f(b.r[2] - b.r[0])}" height="${f(b.r[3] - b.r[1])}" fill="${fillC}" stroke="${line}" stroke-width=".4"/><circle cx="${f(b.hole[0])}" cy="${f(b.hole[1])}" r="${f(P.hd / 2 + .25)}" fill="#0b0c0e" stroke="#fff" stroke-width=".4"/>`).join('')}
-  ${R.cen.length ? `<path d="${path(R.cen)}" fill="${fillC2}" fill-rule="evenodd" stroke="${line}" stroke-width=".4"/>` : ''}
-  ${R.spine ? `<rect x="${f(R.spine[0])}" y="${f(R.spine[1])}" width="${f(R.spine[2] - R.spine[0])}" height="${f(R.spine[3] - R.spine[1])}" fill="${fillC2}" fill-opacity=".6" stroke="#fff" stroke-width=".4" stroke-dasharray="1.6 1.2"/>` : ''}
-  ${R.holes.map(([x, y], i) => used.has(x + ',' + y) ? `<circle cx="${f(x)}" cy="${f(y)}" r="${f(P.hd / 2 + P.tolH)}" fill="#0b0c0e" stroke="#fff" stroke-width=".5"/><text x="${f(x + P.hd / 2 + P.tolH + 1.5)}" y="${f(y - 2.5)}" class="t h">T${i + 1}</text>` : `<circle cx="${f(x)}" cy="${f(y)}" r="${f(P.hd / 2)}" fill="none" stroke="#777" stroke-width=".4" stroke-dasharray="1 1"/>`).join('')}
-  ${ringLbl(P.cyU)}${ringLbl(P.cyL)}
-  ${R.nRim === 2 ? `<line x1="${f(R.outer[2])}" y1="${f(H / 2)}" x2="${f(R.outer[2] + 6)}" y2="${f(H / 2)}" stroke="#fff" stroke-width=".6"/><line x1="${f(R.outer[0] - 6)}" y1="${f(H / 2)}" x2="${f(R.outer[0])}" y2="${f(H / 2)}" stroke="#fff" stroke-width=".6"/><text x="${f(R.outer[2] + 4)}" y="${f(H / 2 - 3)}" class="t s" style="text-anchor:start">unión a 45°</text>` : ''}
-  ${dim(0, y0 - 12, W, y0 - 12, num(W) + ' mm', W / 2, y0 - 15)}${dim(x0 - 12, 0, x0 - 12, H, num(H) + ' mm', x0 - 15, H / 2, 1)}`;
-}
-
-// ---- Construcción
-const stats = () => {
-  const mat = MATS[P.mat] || MATS.petg, g = R.pieces.reduce((s, pc) => { const sh = Math.min(pc.vol, pc.area * 1.7); return s + (sh + (pc.vol - sh) * .15) * mat[1] / 1000; }, 0);
-  const nR = R.pieces.filter(p => p.role === 'rim').length, hasC = R.pieces.some(p => p.role === 'cen');
-  $('stats').innerHTML = [[`${R.pieces.length} pieza${R.pieces.length > 1 ? 's' : ''}`, `orilla${nR > 1 ? ' en ' + nR : ''}${hasC ? ' + centros' : ''}`],
-    [`≈ ${Math.round(g)} g`, `de ${mat[0]} en total`],
-    [isFinite(R.clear) ? `${R.clear.toFixed(1)} mm` : 'Sin centros', isFinite(R.clear) ? 'holgura mínima a los LED' : 'la orilla va por fuera de la placa'],
-    [`${(P.h - P.ledH).toFixed(1)} mm`, 'del frente a la punta de los LED']]
-    .map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('');
+/* ---------- textos de guía (se usan en la pestaña 03 y en el calendario) ---------- */
+const PREP=[
+{d:'2026-11-27',done:1,b:'PREPARAR 1',t:'Conecta WhatsApp Business a la página',min:'15 min',h:`<ol class="ol"><li>En el celular que tiene el <b>3231 7218</b>, abre <b>WhatsApp Business</b>. Si ese número usa WhatsApp normal, instala WhatsApp Business y pásalo ahí: los chats se conservan. Pídele permiso a quien usa ese teléfono.</li><li>Toca <b>Herramientas</b> (en Android: ⋮ → Herramientas para la empresa) → <b>Facebook e Instagram</b> → <b>Facebook</b>.</li><li>Inicia sesión con tu Facebook y elige la página <b>Tecnomovilgt</b>. Confirma.</li><li><b>Otra forma, desde la compu:</b> entra a la página Tecnomovilgt → <b>Configuración</b> → <b>Cuentas vinculadas</b> → <b>WhatsApp</b> → Conectar → escribe el número → pon el código que llega por WhatsApp.</li><li><b>Listo</b> cuando en «Cuentas vinculadas» aparezca el número como conectado.</li></ol><p class="sub">Si no logras conectarlo antes del 30, la campaña igual se crea con Messenger e Instagram (ver «Si algo sale mal»).</p>`},
+{d:'2026-12-08',b:'PREPARAR 2',t:'Revisa el pago y pon un límite de gasto',min:'10 min',h:`<ol class="ol"><li>En la compu entra a <b>business.facebook.com</b> → menú ☰ → <b>Facturación y pagos</b>.</li><li>Arriba elige la cuenta publicitaria <b>Tecnomovilgt</b>. Revisa que la tarjeta aparezca como <b>predeterminada</b> y sin avisos rojos.</li><li>Llama a tu banco (o entra a su app) y habilita en esa tarjeta las <b>compras por internet e internacionales</b>: Meta cobra desde el extranjero y algunos bancos de Guatemala bloquean el cargo.</li><li>En <b>Configuración de pagos</b> → <b>Límite de gasto de la cuenta</b> → pon <b>Q800</b>. Es tu seguro: Meta nunca podrá gastar más que eso.</li><li>Cómo cobra Meta: solo, cada vez que el gasto llega a cierto monto o a fin de mes. Los recibos quedan en esa misma pantalla.</li></ol>`},
+{d:'2026-11-29',done:1,b:'PREPARAR 3',t:'Configura WhatsApp Business y ten listos los archivos',min:'20 min',h:`<ol class="ol"><li>WhatsApp Business → Herramientas → <b>Mensaje de bienvenida</b> → actívalo y pega: <div class="val">${esc(WA_W)}</div>${cb('wa_w')}</li><li>Herramientas → <b>Mensaje de ausencia</b> → «Fuera del horario comercial» → pega (cambia el horario por el real): <div class="val">${esc(WA_A)}</div>${cb('wa_a')}</li><li>Herramientas → <b>Respuestas rápidas</b> → nueva → atajo <b>/datos</b> → pega: <div class="val">${esc(WA_D)}</div>${cb('wa_d')}<br><small>En un chat escribes /datos y se pega solo.</small></li><li>Herramientas → <b>Etiquetas</b>: crea <b>Nuevo, Cotizado, Seguimiento, Ganado, Perdido</b>.</li><li>En la compu, revisa que encuentras los 6 archivos de los anuncios (lista en «Tus 11 anuncios», pestaña 03).</li></ol>`}
+];
+function guideHTML(){
+ const row=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`;
+ return `<div class="card gstep"><h4><span class="num">1</span>Entrar al Administrador de anuncios</h4><ol class="ol"><li>En la compu entra a <b>business.facebook.com</b> → menú ☰ → <b>Administrador de anuncios</b> (o directo: adsmanager.facebook.com).</li><li>Arriba a la izquierda revisa que la cuenta sea <b>Tecnomovilgt</b>.</li><li>En la pestaña <b>Campañas</b>, toca el botón verde <b>+ Crear</b>.</li></ol></div>
+ <div class="card gstep"><h4><span class="num">2</span>Nivel campaña</h4><table class="gt"><tbody>
+ ${row('Objetivo de la campaña','<b>Interacción</b> → Continuar')}
+ ${row('Si pregunta el tipo de configuración','<b>Configuración manual</b>')}
+ ${row('Nombre de la campaña',`<span class="val">${CAMP.name}</span>${cb('camp')}`)}
+ ${row('Categorías especiales de anuncios','No marques nada')}
+ ${row('Tipo de compra','Subasta (ya viene así)')}
+ ${row('Prueba A/B','Apagada')}
+ ${row('Presupuesto','Activa <b>«Presupuesto de la campaña Advantage»</b> → <b>Presupuesto diario</b> → <span class="val">Q55</span>'+cb('q35'))}
+ ${row('Estrategia de puja','«Volumen más alto» (ya viene así)')}
+ ${row('Al terminar','Botón <b>Siguiente</b>')}
+ </tbody></table></div>
+ <div class="card gstep"><h4><span class="num">3</span>Nivel conjunto de anuncios</h4><table class="gt"><tbody>
+ ${row('Nombre del conjunto',`<span class="val">${CAMP.adset}</span>${cb('adset')}`)}
+ ${row('Ubicación de la conversión','<b>Apps de mensajes</b>')}
+ ${row('Apps de mensajes','Marca solo <b>WhatsApp</b>. Si no aparece, marca Messenger e Instagram.')}
+ ${row('Meta de rendimiento','<b>Maximizar el número de conversaciones</b>')}
+ ${row('Página de Facebook','<b>Tecnomovilgt</b>')}
+ ${row('Número de WhatsApp','<b>3231 7218</b>')}
+ ${row('Contenido dinámico','Apagado')}
+ ${row('Calendario','Inicio: <b>10 dic 2026, 00:00</b> · Finalización: <b>22 dic 2026, 23:59</b> (activa «Establecer fecha de finalización»)')}
+ ${row('Público · controles','Ubicación: <span class="val">Guatemala</span>'+cb('gt')+' (borra cualquier otro país) · Edad mínima: <span class="val">25</span>'+cb('age'))}
+ ${row('Público · sugerencias','Si te deja: edad 25 a 60. <b>No agregues intereses</b>: el público va abierto.')}
+ ${row('Ubicaciones','Elige <b>«Ubicaciones manuales»</b> → en Plataformas <b>desmarca Audience Network</b>. Deja Facebook, Instagram y Messenger.')}
+ ${row('Al terminar','Botón <b>Siguiente</b>')}
+ </tbody></table></div>
+ <div class="card gstep"><h4><span class="num">4</span>Primer anuncio (el 01)</h4><table class="gt"><tbody>
+ ${row('Nombre del anuncio',`<span class="val">${ADS6[0].name}</span>${cb('n1')}`)}
+ ${row('Identidad','Página: <b>Tecnomovilgt</b> · Cuenta de Instagram: <b>@tecnomovilguatemala</b>')}
+ ${row('Configuración del anuncio','<b>Crear anuncio</b> (no «Usar publicación existente»)')}
+ ${row('Formato','<b>Imagen o video únicos</b>')}
+ ${row('Contenido','<b>Agregar contenido multimedia</b> → Agregar video → Subir → elige:<div class="path">'+ADS6[0].path+'</div>')}
+ ${row('Texto principal','El del anuncio 01 '+cb('t1','Copiar texto'))}
+ ${row('Título',`<span class="val">${ADS6[0].title}</span>${cb('h1')}`)}
+ ${row('Plantilla de mensaje','«Crear nueva». Si pide <b>saludo</b>: <span class="val">'+esc(GREET)+'</span>'+cb('greet')+'<br>En <b>mensaje prellenado</b> (lo que el cliente envía): <span class="val">'+esc(ADS6[0].pre)+'</span>'+cb('p1'))}
+ ${row('Mejoras de contenido Advantage+','Desactiva las que cambian tu pieza: <b>música, animación, texto generado, fondos</b>. Tus reels ya tienen música y voz.')}
+ ${row('Vista previa','Revisa a la derecha cómo se ve en Feed, Reels e Historias.')}
+ </tbody></table></div>
+ <div class="card gstep"><h4><span class="num">5</span>Anuncios 02 al 11</h4><ol class="ol"><li>En el panel de la izquierda, sobre el anuncio 01, toca los tres puntos <b>…</b> → <b>Duplicar</b> → «Conjunto de anuncios original» → Duplicar.</li><li>En la copia cambia 5 cosas con la tarjeta del anuncio que toca (sección «Tus 6 anuncios»): <b>nombre, video o imagen, texto principal, título y mensaje prellenado</b>. Del anuncio 04 al 11 es «Agregar imagen» en vez de video.</li><li>Repite hasta tener 11 anuncios dentro del mismo conjunto. Toma unos 3 minutos cada uno.</li></ol></div>
+ <div class="card gstep"><h4><span class="num">6</span>Publicar y comprobar</h4><ol class="ol"><li>Botón verde <b>Publicar</b> (abajo a la derecha).</li><li>Verás «En revisión»: es normal. Meta tarda de minutos a 24 horas. Como empieza el jueves 10 de diciembre, hay tiempo.</li><li>Revisa en la tabla que se vean <b>1 campaña, 1 conjunto y 11 anuncios</b>, todos con el interruptor azul.</li><li>Si Meta muestra un error en rojo, lee el mensaje; casi siempre es un campo vacío. Si no sabes qué es, mándame una captura.</li></ol></div>`}
+function adCardHTML(a){return`<div class="adc" style="border-left-color:${a.c}"><h4>Anuncio ${a.name}</h4><p class="sub" style="margin:2px 0 0">${a.kind==='video'?'Video':'Imagen'} · ${a.src.k==='R'?'Reel '+a.src.id:a.src.k==='I'?'Publicación individual '+a.src.id:'Publicación '+pad(a.src.id)}</p>
+ <div class="row"><small>Archivo</small><div class="path" style="margin:0">${a.path}</div></div>
+ <div class="row"><small>Nombre del anuncio</small><span class="val">${a.name}</span>${cb('n'+a.n)}</div>
+ <div class="row"><small>Texto principal</small><div class="txt">${esc(a.text)}</div>${cb('t'+a.n,'Copiar texto')}</div>
+ <div class="row"><small>Título</small><span class="val">${a.title}</span>${cb('h'+a.n)}</div>
+ <div class="row"><small>Mensaje prellenado</small><span class="val">${esc(a.pre)}</span>${cb('p'+a.n)}</div></div>`}
+const REVIEW_HOW=`<ol class="ol"><li>Administrador de anuncios → pestaña <b>Anuncios</b>. Arriba a la derecha, fechas: <b>desde el 10 de diciembre</b> hasta hoy.</li><li>Mira de cada anuncio: <b>Resultados</b> (conversaciones), <b>Costo por resultado</b> e <b>Importe gastado</b>.</li><li>Anota esos 3 números de cada anuncio en tu Excel, con la fecha.</li></ol>
+<table style="margin-top:8px"><thead><tr><th>Costo por conversación</th><th>Qué significa (referencia para empezar)</th></tr></thead><tbody><tr><td class="ok">Menos de Q15</td><td>Muy bien</td></tr><tr><td>Q15 a Q35</td><td>Normal</td></tr><tr><td class="bad">Más de Q35</td><td>Caro para este anuncio</td></tr></tbody></table><p class="sub" style="margin-top:6px">Es una referencia inicial; con tus propios datos sabrás qué es bueno para Tecno Móvil. Más importante que el costo: <b>cuántas de esas conversaciones pidieron cotización</b>.</p>`;
+const REVIEW_RULE=`<ol class="ol"><li><b>Apaga</b> (interruptor azul → gris) un anuncio si: gastó más de <b>Q70</b> y no trajo <b>ninguna</b> conversación, o si su costo por conversación es <b>más del doble</b> que el del mejor anuncio.</li><li>Deja siempre <b>al menos 3 anuncios encendidos</b>.</li><li><b>No cambies</b> el presupuesto, el público ni las fechas.</li><li>Es normal que Meta le dé casi todo el dinero a 1 o 2 anuncios. No lo corrijas: así funciona.</li><li>Antes de apagar, anota en el Excel los números de ese anuncio.</li></ol>`;
+const ADTASK={
+'2026-12-08':{b:'PREPARAR',t:PREP[1].t,min:PREP[1].min,h:()=>PREP[1].h},
+'2026-12-09':{b:'▶ CREAR CAMPAÑA',hot:1,t:'Crea la campaña (empieza sola el jueves 10)',min:'30–45 min',h:()=>`<p>Hoy creas toda la campaña. Queda programada y arranca sola el jueves 10 a las 00:00. Antes de empezar, revisa en la página Tecnomovilgt → Configuración → Cuentas vinculadas que el WhatsApp 3231 7218 aparezca conectado. Sigue estos pasos con calma:</p>`+guideHTML()+`<h3>Tus 11 anuncios</h3><div class="g2" style="gap:10px">${ADS6.map(adCardHTML).join('')}</div>`},
+'2026-12-10':{b:'VERIFICAR',t:'Revisa que la campaña esté «Activa»',min:'5 min',h:()=>`<ol class="ol"><li>Administrador de anuncios → la campaña debe decir <b>«Activa»</b> o <b>«Aprendizaje»</b>.</li><li>Si dice «En revisión», espera. Si algún anuncio dice «Rechazado», ve a «Si algo sale mal» en la pestaña 03; los demás siguen corriendo.</li><li>Desde hoy, contesta cada WhatsApp en menos de 1 hora hábil y anótalo en el Excel.</li><li><b>No cambies nada hasta el 15 de diciembre.</b> Meta está aprendiendo.</li></ol>`},
+'2026-12-14':{b:'VISTAZO',t:'Primer vistazo a los resultados (sin cambiar nada)',min:'10 min',h:()=>REVIEW_HOW+'<p style="margin-top:8px"><b>Hoy solo anotas. No apagues nada todavía.</b></p>'},
+'2026-12-15':{b:'REVISIÓN 1',t:'Apaga los anuncios que no funcionan',min:'15 min',h:()=>REVIEW_HOW+'<h3>Qué hacer</h3>'+REVIEW_RULE},
+'2026-12-18':{b:'REVISIÓN 2',t:'Segunda revisión de la campaña',min:'15 min',h:()=>REVIEW_HOW+'<h3>Qué hacer</h3>'+REVIEW_RULE+'<p style="margin-top:8px">Además, revisa en tu Excel <b>de qué anuncio vinieron las cotizaciones reales</b> (por el mensaje prellenado). Ese dato vale más que el costo.</p>'},
+'2026-12-22':{b:'FIN CAMPAÑA',t:'Último día de la campaña',min:'2 min',h:()=>`<p>La campaña se apaga sola hoy a las 23:59. No tienes que hacer nada. Si quieres, confirma mañana que diga «Finalizada».</p>`},
+'2026-12-23':{b:'RESULTADOS',t:'Anota los resultados finales',min:'20 min',h:()=>`<ol class="ol"><li>Administrador de anuncios → fechas del 10 al 22 de diciembre.</li><li>Anota: <b>gasto total, conversaciones, costo promedio por conversación</b> y el mejor anuncio.</li><li>De tu Excel: <b>cotizaciones enviadas y ventas cerradas</b> que vinieron de la campaña.</li><li>Con eso llena la pestaña 04 (Impacto) para el reporte a la dirección y decidimos qué hacer en enero.</li></ol>`}
 };
-let W3 = null;
-function rebuild() {
-  if (!W3) return;
-  $('busy').hidden = false;
-  setTimeout(() => {
-    const warn = [];
-    try {
-      R = buildProtector(W3, P); warn.push(...R.warn);
-      if (P.mat === 'pla') warn.push('El PLA se ablanda al sol; para marcadores de exterior usa PETG o ASA.');
-      if (R.pieces.some(pc => !pc.ok)) warn.push('La malla salió con errores; cambia un poco las medidas.');
-      draw3D(); drawPlan(); stats(); frame(); $('dl').disabled = false;
-    } catch (err) { warn.unshift('No se pudo generar con estas medidas: ' + (err.message || err)); }
-    $('warn').innerHTML = warn.map(w => `<li>${esc(w)}</li>`).join('');
-    $('busy').hidden = true;
-  }, 30);
-}
 
-// ---- Descarga (.zip con STL + LÉEME)
-const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let j = 0; j < 8; j++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
-const crc32 = u => { let c = ~0; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return ~c >>> 0; };
-function zip(files) {
-  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
-  for (const fl of files) {
-    const nm = enc.encode(fl.name), d = fl.data, c = crc32(d), h = new DataView(new ArrayBuffer(30)), ce = new DataView(new ArrayBuffer(46));
-    [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x800, 2], [12, 0x21, 2], [14, c, 4], [18, d.length, 4], [22, d.length, 4], [26, nm.length, 2]].forEach(([o, v, s]) => s === 4 ? h.setUint32(o, v, true) : h.setUint16(o, v, true));
-    [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x800, 2], [14, 0x21, 2], [16, c, 4], [20, d.length, 4], [24, d.length, 4], [28, nm.length, 2], [42, off, 4]].forEach(([o, v, s]) => s === 4 ? ce.setUint32(o, v, true) : ce.setUint16(o, v, true));
-    parts.push(new Uint8Array(h.buffer), nm, d); cen.push(new Uint8Array(ce.buffer), nm); off += 30 + nm.length + d.length;
-  }
-  const cs = cen.reduce((s, a) => s + a.length, 0), end = new DataView(new ArrayBuffer(22));
-  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, cs, true); end.setUint32(16, off, true);
-  return new Blob([...parts, ...cen, new Uint8Array(end.buffer)], {type: 'application/zip'});
-}
-function stl(pos, tri) {
-  const n = tri.length / 3, b = new ArrayBuffer(84 + 50 * n), v = new DataView(b); v.setUint32(80, n, true); let o = 84;
-  for (let i = 0; i < n; i++) {
-    const a = tri[3 * i] * 3, q = tri[3 * i + 1] * 3, c = tri[3 * i + 2] * 3;
-    const ux = pos[q] - pos[a], uy = pos[q + 1] - pos[a + 1], uz = pos[q + 2] - pos[a + 2], wx = pos[c] - pos[a], wy = pos[c + 1] - pos[a + 1], wz = pos[c + 2] - pos[a + 2];
-    const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, l = Math.hypot(nx, ny, nz) || 1;
-    for (const val of [nx / l, ny / l, nz / l]) { v.setFloat32(o, val, true); o += 4; }
-    for (const idx of [a, q, c]) for (let j = 0; j < 3; j++) { v.setFloat32(o, pos[idx + j], true); o += 4; }
-    o += 2;
-  }
-  return new Uint8Array(b);
-}
-let dlNs = null;
-if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { dlNs = d; }).catch(() => {});
-$('dl').addEventListener('click', async () => {
-  if (!R) return;
-  const tag = `${Math.round(P.W)}x${Math.round(P.H)}`, slug = n => n.toLowerCase().normalize('NFD').replace(/[^a-z ]/g, '').trim().replace(/ +/g, '_');
-  const lines = [`Protector antipelotazos minimalista · placa ${P.W} × ${P.H} mm · ${R.pieces.length} pieza(s)`, '',
-    'Imprimir: PETG o ASA negro, 4 paredes, 15 % de relleno, capa 0.2 mm. Los STL vienen con el frente sobre la cama; no necesitan soportes.',
-    R.nRim === 2 ? 'La orilla va en dos mitades: pégalas por el corte a 45° antes de montarla.' : '',
-    R.brackets.length ? `Escuadras en L: ${R.brackets.length}; taladra la lámina en el lugar y atornilla (agujero de ${P.hd + .5} mm).` : '',
-    R.used.length ? `Tornillos en la placa: ${R.used.map(u => u[2] + ' (' + u[0] + ', ' + u[1] + ')').join(', ')}; agujero holgado de ${(P.hd + 2 * P.tolH).toFixed(1)} mm, usa arandela.` : '',
-    isFinite(R.clear) ? `Holgura mínima de los centros a los LED (según el plano): ${R.clear.toFixed(1)} mm.` : '', '', 'Medidas usadas (mm):',
-    ...FIELDS.filter(([, , ty]) => ty !== 'ta').map(([k, l]) => `  ${l}: ${P[k]}`)].filter(l => l !== '' || true);
-  const files = R.pieces.map(pc => ({name: `protector_${tag}_${slug(pc.name)}.stl`, data: stl(pc.ppos, pc.ptri)}));
-  files.push({name: 'LEEME.txt', data: new TextEncoder().encode(lines.join('\r\n'))});
-  files.push({name: 'leds_usados.csv', data: new TextEncoder().encode('x_mm,y_mm\r\n' + R.leds.map(q => q.join(',')).join('\r\n'))});
-  const blob = zip(files), name = `protector_digito_${tag}.zip`;
-  $('dlmsg').textContent = '';
-  if (dlNs) {
-    try { await dlNs.save({filename: name, data: blob}); $('dlmsg').textContent = 'Listo: ' + name; }
-    catch (err) { $('dlmsg').textContent = err && err.code === 'declined' ? 'Descarga cancelada.' : err && err.code === 'host_unavailable' ? 'Esta app no puede guardar archivos; ábrelo en una computadora.' : 'No se pudo descargar aquí; abre la página en el navegador de tu computadora.'; }
-  } else if (window.claude) { $('dlmsg').textContent = 'La descarga no está disponible en esta vista; abre la página en el navegador de tu computadora.'; }
-  else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); $('dlmsg').textContent = 'Descargado: ' + name; }
-});
+/* ---------- CALENDARIO (fecha, tipo, id, historia, hora) ---------- */
+const DAYS=[{"d": "2026-11-24", "k": "P", "id": 1, "st": 1, "h": "18:00–19:00"}, {"d": "2026-11-25", "k": "P", "id": 2, "st": 2, "h": "18:00–20:00"}, {"d": "2026-12-07", "k": "B", "items": [{"k": "P", "id": 6}, {"k": "P", "id": 3}, {"k": "P", "id": 4}, {"k": "R", "id": 1}], "sts": [3, 4, 5, 6]}, {"d": "2026-12-08", "k": "B", "items": [{"k": "P", "id": 7}, {"k": "P", "id": 11}, {"k": "R", "id": 2}], "sts": [7, 8, 9, 10]}, {"d": "2026-12-09", "k": "R", "id": 3, "h": "19:00"}, {"d": "2026-12-10", "k": "I", "id": "02.1", "h": "18:00–20:00"}, {"d": "2026-12-11", "k": "I", "id": "04.1", "h": "12:00–13:00"}, {"d": "2026-12-12", "k": "I", "id": "30", "h": "18:00–20:00 (solo Facebook)"}, {"d": "2026-12-13", "k": "S", "best": 1}, {"d": "2026-12-14", "k": "P", "id": 8, "h": "12:00–13:00"}, {"d": "2026-12-15", "k": "P", "id": 5, "h": "18:00–20:00"}, {"d": "2026-12-16", "k": "I", "id": "07.1", "h": "12:00–13:00"}, {"d": "2026-12-17", "k": "P", "id": 10, "h": "18:00–20:00"}, {"d": "2026-12-18", "k": "I", "id": "11.1", "h": "12:00–13:00"}, {"d": "2026-12-19", "k": "S", "cot": 1}, {"d": "2026-12-20", "k": "S", "best": 1}, {"d": "2026-12-21", "k": "P", "id": 13, "h": "12:00–13:00"}, {"d": "2026-12-22", "k": "P", "id": 12, "h": "18:00–20:00"}, {"d": "2026-12-23", "k": "I", "id": "06.2", "h": "12:00–13:00"}, {"d": "2026-12-24", "k": "P", "id": 24, "h": "09:00–11:00"}, {"d": "2026-12-25", "k": "X", "nav": 1}, {"d": "2026-12-26", "k": "S", "cot": 1}, {"d": "2026-12-27", "k": "S", "best": 1}, {"d": "2026-12-28", "k": "P", "id": 25, "h": "12:00–13:00"}, {"d": "2026-12-29", "k": "I", "id": "03.1", "h": "18:00–20:00"}, {"d": "2026-12-30", "k": "P", "id": 27, "h": "12:00–13:00"}, {"d": "2026-12-31", "k": "P", "id": 28, "h": "10:00–12:00"}, {"d": "2027-01-01", "k": "X", "nav": 2}, {"d": "2027-01-02", "k": "S", "cot": 1}, {"d": "2027-01-03", "k": "S", "best": 1}, {"d": "2027-01-04", "k": "I", "id": "16.1", "h": "12:00–13:00"}, {"d": "2027-01-05", "k": "P", "id": 14, "h": "18:00–20:00"}, {"d": "2027-01-06", "k": "I", "id": "02.2", "h": "12:00–13:00"}, {"d": "2027-01-07", "k": "I", "id": "04.2", "h": "18:00–20:00"}, {"d": "2027-01-08", "k": "P", "id": 16, "h": "12:00–13:00"}, {"d": "2027-01-09", "k": "S", "cot": 1}, {"d": "2027-01-10", "k": "S", "best": 1}, {"d": "2027-01-11", "k": "I", "id": "08.1", "h": "12:00–13:00"}, {"d": "2027-01-12", "k": "P", "id": 17, "h": "18:00–20:00"}, {"d": "2027-01-13", "k": "I", "id": "13.1", "h": "12:00–13:00"}, {"d": "2027-01-14", "k": "P", "id": 15, "h": "18:00–20:00"}, {"d": "2027-01-15", "k": "I", "id": "06.1", "h": "12:00–13:00"}, {"d": "2027-01-16", "k": "S", "cot": 1}, {"d": "2027-01-17", "k": "S", "best": 1}, {"d": "2027-01-18", "k": "P", "id": 18, "h": "12:00–13:00"}, {"d": "2027-01-19", "k": "I", "id": "04.3", "h": "18:00–20:00"}, {"d": "2027-01-20", "k": "I", "id": "11.2", "h": "12:00–13:00"}, {"d": "2027-01-21", "k": "P", "id": 19, "h": "18:00–20:00"}, {"d": "2027-01-22", "k": "I", "id": "07.2", "h": "12:00–13:00"}, {"d": "2027-01-23", "k": "S", "cot": 1}, {"d": "2027-01-24", "k": "S", "best": 1}, {"d": "2027-01-25", "k": "P", "id": 21, "h": "12:00–13:00"}, {"d": "2027-01-26", "k": "P", "id": 9, "h": "18:00–20:00"}, {"d": "2027-01-27", "k": "I", "id": "17.2", "h": "12:00–13:00"}, {"d": "2027-01-28", "k": "P", "id": 22, "h": "18:00–20:00"}, {"d": "2027-01-29", "k": "I", "id": "18.1", "h": "12:00–13:00"}, {"d": "2027-01-30", "k": "S", "cot": 1}, {"d": "2027-01-31", "k": "S", "best": 1}, {"d": "2027-02-01", "k": "R", "id": 4, "h": "19:00"}, {"d": "2027-02-02", "k": "P", "id": 23, "h": "18:00–20:00"}, {"d": "2027-02-03", "k": "I", "id": "13.2", "h": "12:00–13:00"}, {"d": "2027-02-04", "k": "P", "id": 20, "h": "18:00–20:00"}, {"d": "2027-02-05", "k": "I", "id": "06.3", "h": "12:00–13:00"}, {"d": "2027-02-06", "k": "S", "cot": 1}, {"d": "2027-02-07", "k": "S", "best": 1}, {"d": "2027-02-08", "k": "I", "id": "11.3", "h": "12:00–13:00"}, {"d": "2027-02-09", "k": "P", "id": 26, "h": "18:00–20:00"}, {"d": "2027-02-10", "k": "I", "id": "22.1", "h": "12:00–13:00"}, {"d": "2027-02-11", "k": "I", "id": "02.3", "h": "18:00–20:00"}, {"d": "2027-02-12", "k": "I", "id": "21.1", "h": "12:00–13:00"}, {"d": "2027-02-13", "k": "S", "cot": 1}, {"d": "2027-02-14", "k": "S", "best": 1}, {"d": "2027-02-15", "k": "I", "id": "23.1", "h": "12:00–13:00"}, {"d": "2027-02-16", "k": "I", "id": "17.1", "h": "18:00–20:00"}, {"d": "2027-02-17", "k": "I", "id": "16.2", "h": "12:00–13:00"}, {"d": "2027-02-18", "k": "I", "id": "18.2", "h": "18:00–20:00"}, {"d": "2027-02-19", "k": "I", "id": "13.3", "h": "12:00–13:00"}, {"d": "2027-02-20", "k": "S", "cot": 1}, {"d": "2027-02-21", "k": "S", "best": 1}, {"d": "2027-02-22", "k": "I", "id": "20.1", "h": "12:00–13:00"}, {"d": "2027-02-23", "k": "I", "id": "26.1", "h": "18:00–20:00"}, {"d": "2027-02-24", "k": "I", "id": "23.2", "h": "12:00–13:00"}, {"d": "2027-02-25", "k": "I", "id": "21.2", "h": "18:00–20:00"}, {"d": "2027-02-26", "k": "I", "id": "16.3", "h": "12:00–13:00"}, {"d": "2027-02-27", "k": "S", "cot": 1}, {"d": "2027-02-28", "k": "S", "best": 1}, {"d": "2027-03-01", "k": "I", "id": "26.2", "h": "12:00–13:00"}, {"d": "2027-03-02", "k": "P", "id": 29, "h": "18:00–20:00", "cond": 1}, {"d": "2027-03-03", "k": "S", "best": 1}, {"d": "2027-03-04", "k": "S", "best": 1}, {"d": "2027-03-05", "k": "I", "id": "29.1", "h": "12:00–13:00", "fin": 1, "cond": 1}];
 
-// ---- Cargar manifold (geometría sólida)
-try {
-  const {default: Module} = await import(MCDN + 'manifold.js');
-  let bin = null;
-  for (const u of ['manifold.wasm', MCDN + 'manifold.wasm']) {
-    try { const r = await fetch(u); if (r.ok) { const b = new Uint8Array(await r.arrayBuffer()); if (b[0] === 0 && b[1] === 0x61 && b[2] === 0x73) { bin = b; break; } } } catch (_) {}
-  }
-  W3 = await Module(bin ? {wasmBinary: bin} : {locateFile: () => MCDN + 'manifold.wasm'}); W3.setup();
-  $('load').hidden = true; rebuild(); setTimeout(() => frame(true), 200);
-} catch (err) { $('load').textContent = 'No se pudo cargar el motor 3D (revisa la conexión a internet): ' + (err.message || err); }
+/* ---------- utilidades ---------- */
+const $=id=>document.getElementById(id),dt=s=>new Date(s+'T12:00:00');
+const MN=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],DL=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],DS=['dom','lun','mar','mié','jue','vie','sáb'];
+const fdate=s=>{const x=dt(s);return DL[x.getDay()]+' '+x.getDate()+' de '+MN[x.getMonth()]};
+const usd=q=>Math.round(q/7.7);
+const t0=new Date(),TODAY=t0.getFullYear()+'-'+pad(t0.getMonth()+1)+'-'+pad(t0.getDate());
+function infoI(id){const o=IND[id];return{type:'Individual',color:'#1f9d6b',label:id==='30'?'PUBLICACIÓN 30':'INDIVIDUAL '+id,title:o.t,o,camp:inCamp('I',id)}}
+function info(d){
+ if(d.k==='B')return{type:'Base',color:'#e4482b',label:'BASE INSTAGRAM',title:`${d.items.length} publicaciones + ${d.sts.length} destacadas`};
+ if(d.k==='I')return infoI(d.id);
+ if(d.k==='S')return{type:'Historia',color:'#8a5cd6',label:'SOLO HISTORIA',title:d.st?`Historia ${pad(d.st)} · ${STO[d.st][0]}`:d.cot?'Tarjeta «Cotiza»':'Lo mejor de la semana'};
+ if(d.k==='X')return{type:'Descanso',color:'#9aa6bd',label:d.nav===1?'NAVIDAD':d.nav===2?'AÑO NUEVO':'DESCANSO',title:d.nav===1?'Feliz Navidad · no se publica':d.nav===2?'Feliz 2027 · no se publica':d.msg==='hoy'?'Hoy descansas':'Descanso'};
+ if(d.k==='R'){const r=REEL[d.id];return{type:'Reel',color:'#e4482b',label:'REEL '+d.id,title:r.t,o:r,camp:inCamp('R',d.id)}}
+ const p=PUB[d.id];const ty=p.n>1?'Carrusel':'Foto';return{type:ty,color:ty==='Carrusel'?'#0b2a5c':'#2f7fd1',label:'PUBLICACIÓN '+pad(d.id),title:p.t,o:p,camp:inCamp('P',d.id)};
 }
-</script>
-</body>
-</html>
+function storyText(d){
+ if(d.k==='B')return`Destacadas ${pad(d.sts[0])} a ${pad(d.sts[d.sts.length-1])}`;
+ if(d.k==='X')return d.nav?'Hoy no publiques. Solo contesta mensajes.':'Hoy no subes nada.';
+ if(d.st){const s=STO[d.st];return`Historia ${pad(d.st)} · ${s[0]}`}
+ if(d.k==='S')return d.cot?'Historia: tarjeta Cotiza':'Historia: lo mejor de la semana';
+ return 'Historia: compartir la publicación';
+}
+function copyTxt(txt,btn){const l=btn.dataset.l||btn.textContent;const ok=()=>{btn.textContent='Copiado ✓';setTimeout(()=>btn.textContent=l,1800)};const fb=()=>{const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.append(ta);ta.select();try{document.execCommand('copy')}catch(e){}ta.remove();ok()};try{if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(txt).then(ok,fb)}else fb()}catch(e){fb()}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b&&COPY[b.dataset.copy]!==undefined){e.preventDefault();copyTxt(COPY[b.dataset.copy],b)}});
+
+/* ---------- vistas ---------- */
+function sv(v,anchor){document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(anchor&&$(anchor)){$(anchor).scrollIntoView()}else scrollTo({top:0})}
+document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>sv(b.dataset.v));
+
+let cur=0,fl='Todos',qs='',dn=new Set();try{dn=new Set(JSON.parse(localStorage.getItem('tm4')||'["2026-11-24","2026-11-25"]'))}catch(e){}
+const FILT=['Todos','Publicaciones','Individuales','Reels','Historias','★ Publicidad','Pendientes'];
+$('fl').innerHTML=FILT.map(f=>`<button class="f${f==='Todos'?' on':''}" data-f="${f}">${f}</button>`).join('');
+document.querySelectorAll('.f').forEach(b=>b.onclick=()=>{document.querySelectorAll('.f').forEach(x=>x.classList.remove('on'));b.classList.add('on');fl=b.dataset.f;draw()});
+$('q').oninput=e=>{qs=e.target.value.toLowerCase();draw()};
+function match(d){const i=info(d),at=ADTASK[d.d],ei=d.ex?infoI(d.ex):null;
+ if(fl==='Publicaciones'&&d.k!=='P'&&d.k!=='B')return false;if(fl==='Reels'&&d.k!=='R')return false;if(fl==='Individuales'&&!(d.k==='I'||d.ex))return false;
+ if(fl==='★ Publicidad'&&!(i.camp||at||(ei&&ei.camp)))return false;if(fl==='Pendientes'&&(d.k==='X'||dn.has(d.d)))return false;if(fl==='Historias'&&!(d.st||d.sts||d.k==='S'))return false;
+ if(qs){const s=(i.title+' '+i.label+' '+storyText(d)+' '+(i.o?i.o.cap:'')+' '+(at?at.t:'')+' '+(ei?ei.title+' '+ei.o.cap+' '+d.ex:'')).toLowerCase();if(!s.includes(qs))return false}
+ return true}
+function draw(){const h=$('cal');h.innerHTML='';
+ const weeks={};DAYS.forEach((d,idx)=>{const x=dt(d.d),m=new Date(x);m.setDate(x.getDate()-((x.getDay()+6)%7));const k=m.getFullYear()+'-'+pad(m.getMonth()+1)+'-'+pad(m.getDate());(weeks[k]??=[]).push(idx)});
+ let w=0;Object.entries(weeks).forEach(([k,list])=>{w++;const m=dt(k),e=new Date(m);e.setDate(m.getDate()+6);
+  const l=document.createElement('div');l.className='month';l.textContent=`Semana ${w} · ${m.getDate()} ${MN[m.getMonth()].slice(0,3)} – ${e.getDate()} ${MN[e.getMonth()].slice(0,3)}`;h.append(l);
+  const gr=document.createElement('div');gr.className='days';
+  for(let c=0;c<7;c++){const dd=new Date(m);dd.setDate(m.getDate()+c);const ds=dd.getFullYear()+'-'+pad(dd.getMonth()+1)+'-'+pad(dd.getDate());const idx=list.find(i=>DAYS[i].d===ds);
+   const b=document.createElement('button');
+   if(idx===undefined){b.className='day blank';b.tabIndex=-1;gr.append(b);continue}
+   const d=DAYS[idx],i=info(d),x=dt(d.d),at=ADTASK[d.d];
+   b.className='day'+(d.k==='X'||d.k==='S'?' rest':'')+(dn.has(d.d)?' done':'')+(d.d===TODAY?' today':'')+(match(d)?'':' dim');
+   b.style.setProperty('--c',i.color);
+   const ei=d.ex?infoI(d.ex):null;const bd=[];if(i.camp||(ei&&ei.camp))bd.push('<span class="b-star">★ EN CAMPAÑA</span>');if(at)bd.push(`<span class="${at.hot?'b-act':'b-task'}">${at.b}</span>`);if(d.d===TODAY)bd.push('<span class="b-act">HOY</span>');
+   b.innerHTML=`<div class="d">${DS[x.getDay()]}</div><div class="n">${x.getDate()}</div><div class="k">${i.label}</div><div class="t">${esc(i.title)}</div>${ei?`<div class="s" style="color:#1f9d6b;font-weight:700">+ ${d.ex==='30'?'Pub. 30 · solo Facebook':'Individual '+d.ex}</div>`:''}${d.k!=='X'&&d.k!=='S'?`<div class="s">${storyText(d)}</div>`:''}<div class="bdg">${bd.join('')}</div>`;
+   b.onclick=()=>op(idx);gr.append(b)}
+  h.append(gr)});
+ const tot=DAYS.filter(d=>d.k!=='X').length,dc=DAYS.filter(d=>d.k!=='X'&&dn.has(d.d)).length;
+ $('pt').textContent=dc+' de '+tot+' días completados';$('pb').style.width=dc/tot*100+'%'}
+
+function storyHTML(d,i){
+ if(d.st){const s=STO[d.st];return`<p><b>Historia ${pad(d.st)} · ${s[0]}</b> (${s[1]} imágenes). Súbelas en orden, de la 01 a la ${pad(s[1])}.</p><div class="path">Descargas › Tecnomovil › Historias › ${s[2]}</div><p style="margin-top:8px">Luego, en la app de Instagram, guárdalas como <b>destacada «${s[0]}»</b> con la portada <b>«00 - Portada.png»</b>.${d.st===10?' ¡Con esta quedan las 10 destacadas!':''}</p>${i?'<p class="sub" style="margin-top:6px">Hoy no compartas la publicación en historia: la historia del día es esta.</p>':''}`}
+ if(d.k==='S'&&d.cot)return`<p>Sube la tarjeta <b>«Cotiza tu proyecto»</b> y agrégala a la destacada <b>«Cotiza»</b>. Así Cotiza queda siempre de primera en tu perfil.</p><div class="path">Descargas › Tecnomovil › Historias › 01 - Cotiza › <b>04 - Historia.png</b></div>`;
+ if(d.k==='S')return`<p>Comparte en tu historia la publicación de esta semana que más likes o comentarios tuvo. Si no tienes tiempo, puedes saltarte este día.</p>`;
+ return`<p>Comparte ${d.k==='R'?'el reel':'la publicación'} en tu historia${i&&i.o.hl?` y agrégala a la destacada <b>«${i.o.hl}»</b>`:''}.</p>${d.k==='I'&&d.id==='30'?'<p class="sub" style="margin-top:6px">En Facebook puedes subir «Historia (opcional).jpg» de la carpeta de la Publicación 30 con el sticker de enlace.</p>':''}`}
+function whatHTML(it,i){if(it.k==='R'){const r=i.o;return`<div class="path">Documentos › Reels con Claude › Reels › ${r.dir} › <b>${r.file}</b></div><p class="sub" style="margin-top:4px">Portada: <b>portada.png</b> de la misma carpeta.</p>`}const p=i.o;return`<p style="margin:0 0 4px">${p.n>1?`Carrusel de <b>${p.n} imágenes</b>, en orden`:'Una imagen'}.</p><div class="path">Descargas › Tecnomovil › Publicaciones › <b>Publicación ${pad(it.id)} - ${p.t}</b></div>`}
+function baseHTML(d){let H=`<div class="note gold" style="margin-top:0"><b>Día de base para Instagram.</b> Hoy subes varias piezas de una vez para que tu perfil se vea completo antes de que empiece la publicidad. <b>Los carruseles súbelos SOLO en Instagram</b> (Facebook ya tiene bastante contenido y no hace falta llenarlo de golpe). <b>Los reels, en Facebook e Instagram.</b></div><p style="margin-top:10px">Súbelas <b>en este orden</b>, dejando unos 15 o 20 minutos entre cada una. La última que subas queda arriba a la izquierda de tu perfil; por eso el reel va al final.</p>`;
+ d.items.forEach((it,j)=>{const i=info(it);COPY['b'+j]=i.o.cap;H+=`<div class="task" style="margin-top:12px"><div class="eyebrow">${j+1} de ${d.items.length} · ${it.k==='R'?'Facebook + Instagram':'solo Instagram'}</div><h4 style="font-size:16px;margin:4px 0 6px">${i.label.charAt(0)+i.label.slice(1).toLowerCase()} · ${esc(i.title)}</h4>${whatHTML(it,i)}<div class="copy" style="max-height:150px;overflow:auto;margin-top:8px">${esc(i.o.cap)}</div><button class="btn p" data-copy="b${j}" data-l="Copiar texto" style="margin-top:8px">Copiar texto</button>${i.o.rev?`<p class="sub" style="margin-top:8px"><b>Revisa antes:</b> ${esc(i.o.rev)}</p>`:''}</div>`});
+ H+=`<h3>Destacadas de hoy (${d.sts.length})</h3><p>Después de las publicaciones: sube cada juego como historia (en orden, 01, 02, 03…) y guárdalo como destacada con su «00 - Portada.png».</p><div style="overflow-x:auto"><table style="margin-top:6px"><tbody>${d.sts.map(n=>{const st=STO[n];return`<tr><td><b>${pad(n)} · ${st[0]}</b></td><td>${st[1]} imágenes</td><td><span class="path" style="display:inline-block;margin:0">Historias › ${st[2]}</span></td></tr>`}).join('')}</tbody></table></div>`;
+ H+=`<h3>Lista rápida</h3><div class="chk">${d.items.map((it,j)=>`<label><input type="checkbox"><span>${j+1}. ${esc(info(it).title)}</span></label>`).join('')}${d.sts.map(n=>`<label><input type="checkbox"><span>Destacada «${STO[n][0]}»</span></label>`).join('')}</div>`;
+ return H}
+function indWhat(id){const o=IND[id];return`<p>Una imagen${o.fb?' <b>solo en Facebook</b>':' en Facebook e Instagram'}.</p><div class="path">Descargas › Tecnomovil › Publicaciones › <b>Publicación ${id} - ${o.t}</b> › Imagen 1.jpg</div>`}
+function op(idx){cur=idx;const d=DAYS[idx],i=info(d),at=ADTASK[d.d];
+ $('md').textContent=fdate(d.d)+(d.k!=='X'?' · '+i.type:'');$('mt').textContent=d.k==='B'?'Base de Instagram · '+i.title:d.k==='X'?i.title:i.label.charAt(0)+i.label.slice(1).toLowerCase()+' · '+i.title;
+ let H='';
+ if(at){H+=`<div class="task${at.hot?' hot':''}" style="margin-top:0"><div class="eyebrow">★ Publicidad de hoy${at.min?' · '+at.min:''}</div><h4 style="font-size:17px;margin:4px 0 6px">${at.t}</h4>${at.h()}</div>`}
+ if(d.k==='X'){H+=`<p style="margin-top:${at?14:0}px">${d.msg==='hoy'?'Hoy no subiste el reel y está bien: lo pasé para mañana viernes. Hoy no tienes nada que subir.':storyText(d)}</p><p class="sub" style="margin-top:8px">Si alguien escribe, contesta igual: los mensajes no descansan.</p>`}
+ else if(d.k==='B'){H+=baseHTML(d)}
+ else if(d.k==='S'){H+=`<h3 style="margin-top:${at?18:0}px">Hoy solo una historia (nada en el feed)</h3>`+storyHTML(d,null)+`<h3>Lista rápida</h3><div class="chk">${['Historia subida','Mensajes contestados'].concat(at?['Tarea de publicidad hecha']:[]).map(c=>`<label><input type="checkbox"><span>${c}</span></label>`).join('')}</div>`}
+ else{
+  if(i.camp){H+=d.d>CAMP.to?`<div class="note gold"><b>★ Esta pieza fue el anuncio ${i.camp.name} de la campaña de diciembre.</b> Publícala normal en el feed; no la promociones.</div>`:`<div class="note gold"><b>★ Esta pieza también va en la campaña (anuncio ${i.camp.name}).</b> Publícala hoy normal en el feed. <b>No uses el botón «Promocionar»</b>: la publicidad ya la hace la campaña.</div>`}
+  if(d.cond)H+=`<div class="note"><b>Opcional:</b> solo si todavía venden iluminación LED. Si no, no publiques nada hoy.</div>`;
+  H+='<h3>Qué publicar</h3>';
+  if(d.k==='I'){H+=indWhat(d.id)}
+  else if(d.k==='R'){const r=i.o;H+=`<p>Reel de ${r.dur}, en Facebook e Instagram.</p><div class="path">Documentos › Reels con Claude › Reels › ${r.dir} › <b>${r.file}</b></div><p class="sub" style="margin-top:6px">Portada: <b>portada.png</b> de la misma carpeta.</p>`}
+  else{const p=i.o;H+=`<p>${i.type==='Carrusel'?`Carrusel de <b>${p.n} imágenes</b>, súbelas en orden (Imagen 1 → Imagen ${p.n})`:'Una imagen'} en Facebook e Instagram.</p><div class="path">Descargas › Tecnomovil › Publicaciones › <b>Publicación ${pad(d.id)} - ${p.t}</b></div>`}
+  H+=`<h3>Hora</h3><p>${d.h}</p>`;
+  COPY.cap=i.o.cap;
+  H+=`<h3>Texto para copiar y pegar</h3><div class="copy">${esc(i.o.cap)}</div><button class="btn p" data-copy="cap" data-l="Copiar texto" style="margin-top:8px">Copiar texto</button>`;
+  if(i.o.rev)H+=`<h3>Revisa antes</h3><p>${esc(i.o.rev)}</p>`;
+  H+='<h3>Historia del día</h3>'+storyHTML(d,i);
+  if(d.ex){const e=infoI(d.ex);COPY.cap2=e.o.cap;H+=`<div class="task" style="border-color:#1f9d6b;margin-top:18px"><div class="eyebrow" style="color:#1f9d6b">Segunda publicación de hoy · ${d.eh}</div><h4 style="font-size:17px;margin:4px 0 6px">${d.ex==='30'?'Publicación 30':'Publicación individual '+d.ex} · ${esc(e.title)}</h4>${e.camp?`<div class="note gold" style="margin-top:6px"><b>★ También va en la campaña (anuncio ${e.camp.name}).</b> Publícala normal; no uses «Promocionar».</div>`:''}${indWhat(d.ex)}<h3>Texto para copiar y pegar</h3><div class="copy">${esc(e.o.cap)}</div><button class="btn p" data-copy="cap2" data-l="Copiar texto" style="margin-top:8px">Copiar texto</button>${e.o.rev?`<h3>Revisa antes</h3><p>${esc(e.o.rev)}</p>`:''}<p class="sub" style="margin-top:10px">Esta no necesita historia aparte: la historia del día es la de arriba.</p></div>`}
+  if(d.fin)H+=`<h3>Fin del material</h3><p>Con esta se acaba el contenido que tienes preparado. Unas 2 semanas antes (a mediados de febrero) empieza a grabar reels y tomar fotos nuevas de proyectos, para seguir sin pausas.</p>`;
+  H+=`<h3>Lista rápida</h3><div class="chk">${['Publicado en Facebook e Instagram','Historia del día subida','Comentarios respondidos en la primera hora','Mensajes anotados en el Excel'].concat(at?['Tarea de publicidad hecha']:[]).map(c=>`<label><input type="checkbox"><span>${c}</span></label>`).join('')}</div>`;
+ }
+ $('mbd').innerHTML=H;
+ $('dn').style.visibility=d.k==='X'&&!at?'hidden':'visible';$('dn').textContent=dn.has(d.d)?'Quitar marca':'Marcar terminado ✓';
+ $('m').classList.add('open');$('m').querySelector('.mb').scrollTop=0}
+$('x').onclick=()=>$('m').classList.remove('open');$('m').onclick=e=>{if(e.target.id==='m')$('m').classList.remove('open')};
+document.addEventListener('keydown',e=>{if(!$('m').classList.contains('open'))return;if(e.key==='Escape')$('m').classList.remove('open');if(e.key==='ArrowRight')$('nx').click();if(e.key==='ArrowLeft')$('pv').click()});
+$('dn').onclick=()=>{const id=DAYS[cur].d;dn.has(id)?dn.delete(id):dn.add(id);try{localStorage.setItem('tm4',JSON.stringify([...dn]))}catch(e){}draw();todayCard();op(cur)};
+$('pv').onclick=()=>op(Math.max(0,cur-1));$('nx').onclick=()=>op(Math.min(DAYS.length-1,cur+1));
+function todayIdx(){let i=DAYS.findIndex(d=>d.d===TODAY);if(i<0)i=TODAY<DAYS[0].d?0:DAYS.length-1;return i}
+$('gohoy').onclick=()=>op(todayIdx());
+
+/* ---------- tarjeta de hoy (Resumen) ---------- */
+function todayCard(){const idx=todayIdx(),d=DAYS[idx],i=info(d),isT=d.d===TODAY,at=ADTASK[d.d];
+ const pre=isT?'Hoy · '+fdate(d.d):(TODAY<DAYS[0].d?'Primer día · ':'Último día · ')+fdate(d.d);
+ const txt=d.k==='B'?'Base de Instagram · '+i.title:d.k==='X'||d.k==='S'?(d.k==='S'?'Solo historia · '+i.title:i.title):`${i.label.charAt(0)+i.label.slice(1).toLowerCase()} · ${i.title} — ${d.h}`;
+ const extra=(d.k==='X'||d.k==='S'?'':storyText(d))+(d.ex?' · + '+(d.ex==='30'?'Publicación 30 (solo Facebook)':'individual '+d.ex)+' a las '+d.eh:'')+(at?' · ★ Publicidad: '+at.t:'')+(i.camp?' · ★ va en la campaña':'')+(dn.has(d.d)?' · ✓ terminado':'');
+ $('hoy').innerHTML=`<div><div class="eyebrow">${pre}</div><h3 style="font-size:19px;margin-top:4px">${esc(txt)}</h3><p>${extra}</p></div><button class="btn p" id="openhoy">Abrir el día</button>`;
+ $('openhoy').onclick=()=>{sv('v2');op(idx)}}
+
+/* ---------- gráficas del calendario ---------- */
+(function(){const C={Carrusel:'#0b2a5c',Foto:'#2f7fd1',Reel:'#e4482b',Individual:'#1f9d6b'};const cnt={Carrusel:0,Foto:0,Reel:0,Individual:0};DAYS.forEach(d=>{if('PRI'.includes(d.k))cnt[info(d).type]++;if(d.k==='B')d.items.forEach(it=>cnt[info(it).type]++)});
+ let s='';Object.keys(cnt).forEach((k,j)=>{const n=cnt[k];s+=`<text x="0" y="${24+j*30}">${k}</text><rect x="70" y="${12+j*30}" width="${n*5.5}" height="16" rx="4" fill="${C[k]}"/><text x="${76+n*5.5}" y="${24+j*30}" style="fill:var(--ink);font-weight:700">${n}</text>`});$('mix').innerHTML=s;
+ const w={};DAYS.forEach(d=>{if(!'PRIB'.includes(d.k))return;const x=dt(d.d),m=new Date(x);m.setDate(x.getDate()-((x.getDay()+6)%7));const k=pad(m.getDate())+'/'+pad(m.getMonth()+1);w[k]=(w[k]||0)+(d.k==='B'?d.items.length:1)});
+ s='';const NW=Object.keys(w).length,SP=310/NW;Object.entries(w).forEach(([k,n],j)=>{const x=6+j*SP;s+=`<rect x="${x}" y="${108-n*14}" width="${SP*0.62}" height="${n*14}" rx="4" fill="#0b2a5c"/><text x="${x+SP*0.31}" y="${102-n*14}" text-anchor="middle" style="fill:var(--ink);font-weight:700">${n}</text><text x="${x+SP*0.31}" y="124" text-anchor="middle" style="font-size:7px">${k}</text>`});$('wk').innerHTML=s})();
+
+/* ---------- pestaña de publicidad ---------- */
+(function(){
+ $('adtl').querySelector('tbody').innerHTML=Object.entries(ADTASK).map(([d,a])=>`<tr><td style="white-space:nowrap"><b>${fdate(d)}</b></td><td>${a.hot?'<b class="bad">'+a.t+'</b>':a.t}</td><td>${a.min||PREP.find(p=>p.d===d)?.min||''}</td></tr>`).join('');
+ $('prep').innerHTML=PREP.map((p,j)=>p.done?`<details class="card gstep"><summary><h4 style="display:inline-flex;gap:10px;align-items:center"><span class="num" style="background:var(--ok)">✓</span>${p.t} <span class="pill">Ya lo hiciste</span></h4></summary>${p.h}</details>`:`<div class="card gstep"><h4><span class="num">${j+1}</span>${p.t} <span class="pill">${fdate(p.d)} · ${p.min}</span></h4>${p.h}</div>`).join('');
+ $('guia').innerHTML=guideHTML();
+ $('ads6').innerHTML=ADS6.map(adCardHTML).join('');
+ $('review').innerHTML=`<div class="g2"><div class="card"><b>Cómo mirar los números (14, 15 y 18 de dic)</b>${REVIEW_HOW}</div><div class="card"><b>Qué hacer el 15 y el 18 de diciembre</b>${REVIEW_RULE}</div></div>`;
+ const wk=[['10–16 dic',385],['17–22 dic',330],['Margen',55]],mx=385;let s='';
+ wk.forEach(([l,v],j)=>{const x=30+j*95,h=v/mx*120;s+=`<rect x="${x}" y="${150-h}" width="60" height="${h}" rx="6" fill="${j<3?'#0b2a5c':'#c9d4ea'}"/><text x="${x+30}" y="${143-h}" text-anchor="middle" style="fill:var(--ink);font-weight:700">Q${v}</text><text x="${x+30}" y="170" text-anchor="middle">${l}</text>`});
+ s+=`<text x="0" y="186" style="font-size:10.5px">Q55 diarios × 13 días = Q715 · del 23 al 31 de diciembre: sin anuncios</text>`;$('spend').innerHTML=s;
+})();
+
+/* ---------- tabla de destacadas ---------- */
+$('hlt').querySelector('tbody').innerHTML=Object.entries(STO).map(([n,s])=>{const d=DAYS.find(x=>x.st==+n||(x.sts&&x.sts.includes(+n)));return`<tr><td>${pad(n)}</td><td><b>${s[0]}</b></td><td>Historias › ${s[2]}</td><td>${s[1]} + portada</td><td>${fdate(d.d)}</td></tr>`}).join('');
+
+
+/* ---------- calculadora ---------- */
+const fmt=n=>Math.round(n).toLocaleString('es-GT');
+function calc(){const v=id=>+$(id).value,inv=v('inv'),cm=3,pq=20,pc=20,tk=v('tk'),gr=8;
+$('o1').textContent='US$'+inv;$('o5').textContent='Q'+fmt(tk);
+const reach=inv/6*1000*.75,msg=inv/cm,cot=msg*pq/100,ven=cot*pc/100,ing=ven*tk,roi=ing/(inv*7.7);
+$('r1').textContent=ven.toFixed(1);$('r2').textContent='Q'+fmt(ing);
+const mx=Math.sqrt(reach),f=[['Personas alcanzadas',reach,''],['Mensajes',msg,''],['Cotizaciones',cot,''],['Ventas',ven,'r']];
+$('fun').innerHTML=f.map(a=>`<div><span class="bar ${a[2]}" style="width:${Math.max(60,Math.sqrt(a[1])/mx*100)}%">${a[1]<10?a[1].toFixed(1):fmt(a[1])}</span><span>${a[0]}</span></div>`).join('');
+$('roi').textContent='Probabilidad de lograr al menos 1 venta: '+Math.round((1-Math.pow(1-pq*pc/10000,msg))*100)+'%. Por cada Q1 en anuncios se estiman Q'+roi.toFixed(1)+' en ventas (valor esperado, no garantizado).';
+const gs=[['#8aa4d6',.01],['#0b2a5c',.04],['#e4482b',gr/100]],X=m=>40+m*60,Y=v=>200-(v-1200)/(Math.max(2600,1300*Math.pow(1+gr/100,6)*1.05)-1200)*170;let s='';
+[1200,1600,2000,2400].forEach(v=>{if(Y(v)>15)s+=`<line x1="40" x2="410" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="0" y="${Y(v)+4}">${fmt(v)}</text>`});
+for(let m=0;m<=6;m++)s+=`<text x="${X(m)}" y="225" text-anchor="middle">M${m}</text>`;
+gs.forEach(([c,g])=>{let p='';for(let m=0;m<=6;m++)p+=X(m)+','+Y(1300*Math.pow(1+g,m))+' ';const e=1300*Math.pow(1+g,6);s+=`<polyline points="${p}" fill="none" stroke="${c}" stroke-width="3.5" stroke-linecap="round"/><circle cx="${X(6)}" cy="${Y(e)}" r="5" fill="${c}"/><text x="${X(6)-4}" y="${Y(e)-9}" text-anchor="end" style="fill:var(--ink);font-weight:700">${fmt(e)}</text>`});$('ln').innerHTML=s;
+const rv=[['Hoy',1500,'#8aa4d6'],['Orgánico',4000,'#0b2a5c'],['Orgánico + pauta',4000+reach,'#e4482b']],mxr=Math.max(...rv.map(r=>r[1]));s='';
+rv.forEach((r,j)=>{const h=r[1]/mxr*170,x=40+j*115;s+=`<rect x="${x}" y="${200-h}" width="80" height="${h}" rx="6" fill="${r[2]}"/><text x="${x+40}" y="${192-h}" text-anchor="middle" style="fill:var(--ink);font-weight:700">${fmt(r[1])}</text><text x="${x+40}" y="220" text-anchor="middle">${r[0]}</text>`});$('rc').innerHTML=s}
+document.querySelectorAll('.in input').forEach(i=>i.oninput=calc);
+
+draw();todayCard();calc();
+</script></body></html>
